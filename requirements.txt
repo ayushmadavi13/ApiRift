@@ -1,3 +1,6 @@
 argparse
 zaproxy
 httpd
+
+__pycache__/
+*.pyc
