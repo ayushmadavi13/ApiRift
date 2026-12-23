@@ -15,21 +15,11 @@
         <option value="error">State: Error</option>
       </select>
     </div>
-    <p class="font-body text-body-md text-on-surface-muted mt-1">Differential response &amp; ownership verification across User A, User B, and unauthenticated contexts.</p>
   </div>
   <button id="start-bola-scan-btn" type="button" class="inline-flex items-center gap-gutter-sm px-4 py-2.5 rounded bg-primary text-on-primary font-label text-label-lg hover:opacity-90 transition-opacity duration-state-change shrink-0">
     <span class="material-symbols-outlined text-[18px]" aria-hidden="true">play_arrow</span>
     <span>Start Authorization Test</span>
   </button>
-</div>
-
-<!-- Authorized scope only notice -->
-<div class="px-4 py-2.5 rounded-md bg-surface-card border border-border-subtle flex items-center justify-between gap-3 text-body-sm">
-  <span class="flex items-center gap-2 text-on-surface-muted">
-    <span class="material-symbols-outlined text-[18px] text-secondary" aria-hidden="true">verified_user</span>
-    <span><strong class="text-on-surface">Authorized scope only:</strong> {{ data.scope_notice }}</span>
-  </span>
-  <span id="bola-progress-inline" class="font-mono text-mono-sm text-on-secondary-container tabular-nums shrink-0">Ready</span>
 </div>
 
 <!-- Configuration & Ownership Mapping -->

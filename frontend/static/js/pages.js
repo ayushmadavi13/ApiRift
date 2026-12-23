@@ -563,6 +563,70 @@
     const payload = getJsonScript('reports-data-json');
     if (!payload) return;
 
+    const reportCard = document.getElementById('report-preview-card');
+    const emptyState = document.getElementById('report-empty-state');
+    const targetSelect = document.getElementById('global-target-select');
+    const pdfBtn = document.getElementById('export-pdf-btn');
+    const htmlBtn = document.getElementById('export-html-btn');
+    const jsonBtn = document.getElementById('export-json-btn');
+    const exportBtns = [pdfBtn, htmlBtn, jsonBtn].filter(Boolean);
+    const expectedTargetId = payload.target_id || 'acme-v2';
+
+    function setExportEnabled(enabled) {
+      exportBtns.forEach((btn) => {
+        btn.disabled = !enabled;
+        btn.setAttribute('aria-disabled', String(!enabled));
+        btn.classList.toggle('opacity-50', !enabled);
+        btn.classList.toggle('cursor-not-allowed', !enabled);
+        btn.classList.toggle('hover:bg-surface-input', enabled);
+      });
+    }
+
+    function syncReportTarget(targetValue) {
+      const matches = targetValue === expectedTargetId;
+      if (reportCard) reportCard.classList.toggle('hidden', !matches);
+      if (emptyState) emptyState.classList.toggle('hidden', matches);
+      setExportEnabled(matches);
+    }
+
+    // Read-only hydration of severity badge and type from findings.json
+    window.ApiRift.loadJson('/static/data/findings.json')
+      .then((findingsData) => {
+        const list = Array.isArray(findingsData?.findings) ? findingsData.findings : [];
+        const byId = new Map(list.map((f) => [f.id, f]));
+        const sevStyles = {
+          CRITICAL: 'bg-critical-container text-on-critical-container',
+          HIGH: 'bg-warning-container text-on-warning-container',
+          MEDIUM: 'bg-primary-container text-on-primary-container',
+          LOW: 'bg-secondary-container text-on-secondary-container',
+        };
+
+        document.querySelectorAll('[data-report-finding]').forEach((item) => {
+          const id = item.getAttribute('data-report-finding');
+          const match = byId.get(id);
+          if (!match) return;
+          const sev = String(match.severity || 'LOW').toUpperCase();
+          const sevSlot = item.querySelector('[data-finding-severity]');
+          if (sevSlot) {
+            const cls = sevStyles[sev] || 'bg-surface-elevated text-on-surface-muted';
+            sevSlot.innerHTML = `<span class="inline-flex items-center px-2 py-0.5 rounded-sm font-label text-label-sm uppercase ${cls}">${window.ApiRift.escapeHtml(sev)}</span>`;
+          }
+          const typeSlot = item.querySelector('[data-finding-type]');
+          if (typeSlot) {
+            const isBolaIdor = match.type === 'BOLA' || match.type === 'IDOR';
+            typeSlot.textContent = isBolaIdor ? 'BOLA/IDOR' : 'Fuzzing';
+          }
+        });
+      })
+      .catch(() => {});
+
+    const initialTarget = targetSelect?.value || localStorage.getItem('apirift.selectedTarget') || expectedTargetId;
+    syncReportTarget(initialTarget);
+
+    window.addEventListener('apirift:target-changed', (e) => {
+      syncReportTarget(e.detail?.value || '');
+    });
+
     function downloadText(filename, content, mime) {
       const blob = new Blob([content], { type: mime });
       const url = URL.createObjectURL(blob);
@@ -575,27 +639,26 @@
       URL.revokeObjectURL(url);
     }
 
-    document.getElementById('export-json-btn')?.addEventListener('click', () => {
+    jsonBtn?.addEventListener('click', () => {
+      if (jsonBtn.disabled) return;
       downloadText(`${payload.report_id}.json`, JSON.stringify(payload, null, 2), 'application/json');
-      window.ApiRift.showToast(`Exported ${payload.report_id}.json`, 'success');
+      window.ApiRift.showToast(`Downloaded ${payload.report_id}.json`, 'success');
     });
 
-    document.getElementById('export-html-btn')?.addEventListener('click', () => {
-      const card = document.getElementById('report-preview-card');
-      const html = `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>${window.ApiRift.escapeHtml(payload.title)}</title></head><body style="font-family:sans-serif;background:#0B1120;color:#F8FAFC;padding:24px;">${card ? card.innerHTML : ''}</body></html>`;
+    htmlBtn?.addEventListener('click', () => {
+      if (htmlBtn.disabled) return;
+      const html = `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>${window.ApiRift.escapeHtml(payload.title)}</title></head><body style="font-family:sans-serif;background:#0B1120;color:#F8FAFC;padding:24px;">${reportCard ? reportCard.innerHTML : ''}</body></html>`;
       downloadText(`${payload.report_id}.html`, html, 'text/html');
-      window.ApiRift.showToast(`Exported ${payload.report_id}.html`, 'success');
+      window.ApiRift.showToast(`Downloaded ${payload.report_id}.html`, 'success');
     });
 
-    document.getElementById('export-pdf-btn')?.addEventListener('click', () => {
-      window.ApiRift.showToast('Opening browser print dialog for PDF export...', 'info');
-      window.print();
+    pdfBtn?.addEventListener('click', () => {
+      if (pdfBtn.disabled) return;
+      window.ApiRift.showToast('Export is not connected yet', 'info');
     });
 
     document.getElementById('generate-report-btn')?.addEventListener('click', () => {
-      const dateEl = document.getElementById('report-scan-date');
-      if (dateEl) dateEl.textContent = `Scan Date: ${new Date().toISOString().slice(0, 10)}`;
-      window.ApiRift.showToast('Generated fresh executive & technical assessment snapshot.', 'success');
+      window.ApiRift.showToast('Report generation needs the backend', 'info');
     });
   }
 

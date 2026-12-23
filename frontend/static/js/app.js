@@ -407,9 +407,25 @@
   }
 
   function renderScanPill(state) {
+    const pill = document.getElementById('live-scan-pill');
     const label = document.getElementById('live-scan-label');
     const dot = document.getElementById('live-scan-dot');
     if (!label) return;
+
+    if (!isSignedIn) {
+      if (pill) {
+        pill.className = 'hidden sm:flex items-center gap-gutter-sm px-3 py-1.5 rounded bg-surface-card border border-border-subtle hover:border-border-strong transition-colors duration-state-change';
+      }
+      label.textContent = 'No active scan';
+      label.className = 'font-mono text-mono-sm text-on-surface-muted tabular-nums';
+      if (dot) dot.className = 'w-2 h-2 rounded-full bg-on-surface-muted';
+      return;
+    }
+
+    if (pill) {
+      pill.className = 'hidden sm:flex items-center gap-gutter-sm px-3 py-1.5 rounded bg-secondary-container border border-secondary/30 hover:border-secondary transition-colors duration-state-change';
+    }
+    label.className = 'font-mono text-mono-sm text-on-secondary-container tabular-nums';
     if (state.pct >= 100) {
       label.textContent = 'Scan Complete: 100%';
       if (dot) dot.className = 'w-2 h-2 rounded-full bg-success';
@@ -417,19 +433,33 @@
       label.textContent = `Scan Active: ${state.pct}%`;
       if (dot) dot.className = 'w-2 h-2 rounded-full bg-secondary';
     } else {
-      label.textContent = 'Scanner Idle';
+      label.textContent = 'No active scan';
       if (dot) dot.className = 'w-2 h-2 rounded-full bg-on-surface-muted';
     }
   }
 
   function startScanSimulation(scanName = 'Authorization Scan', onTick = null) {
-    if (scanTimerId) clearInterval(scanTimerId);
+    if (scanTimerId) {
+      clearInterval(scanTimerId);
+      scanTimerId = null;
+    }
+    if (!isSignedIn) {
+      renderScanPill({ active: false, pct: 0 });
+      showToast('System is Offline — sign in to run scans.', 'info');
+      return;
+    }
     const state = { active: true, pct: 8, label: scanName };
     saveScanState(state);
     renderScanPill(state);
-    showToast(`${scanName} started (authorized scope only).`, 'info');
+    showToast(`${scanName} started.`, 'info');
 
     scanTimerId = setInterval(() => {
+      if (!isSignedIn) {
+        clearInterval(scanTimerId);
+        scanTimerId = null;
+        renderScanPill({ active: false, pct: 0 });
+        return;
+      }
       state.pct = Math.min(100, state.pct + Math.floor(Math.random() * 14 + 8));
       saveScanState(state);
       renderScanPill(state);
@@ -441,12 +471,16 @@
         renderScanPill(state);
         clearInterval(scanTimerId);
         scanTimerId = null;
-        showToast(`${scanName} completed with illustrative telemetry.`, 'success');
+        showToast(`${scanName} completed.`, 'success');
       }
     }, 650);
   }
 
   function initScanPill() {
+    if (!isSignedIn && scanTimerId) {
+      clearInterval(scanTimerId);
+      scanTimerId = null;
+    }
     const state = getScanState();
     renderScanPill(state);
     const pill = document.getElementById('live-scan-pill');

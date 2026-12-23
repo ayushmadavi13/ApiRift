@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "partials/components.html" import severity_badge, empty_state %}
 
 {% block title %}Reports{% endblock %}
 
@@ -8,7 +9,6 @@
     <div class="flex flex-wrap items-center gap-3">
       <h1 class="font-headline text-headline-lg text-on-surface">Security Reports</h1>
     </div>
-    <p class="font-body text-body-md text-on-surface-muted mt-1">Executive and technical pentest reports ready for compliance, leadership, and engineering.</p>
   </div>
   <div class="flex flex-wrap items-center gap-2 no-print">
     <button id="export-pdf-btn" type="button" class="px-3 py-2 rounded bg-surface-elevated border border-border-strong font-label text-label-lg text-on-surface hover:bg-surface-input transition-colors duration-state-change">Export PDF</button>
@@ -20,6 +20,11 @@
     </button>
   </div>
 </div>
+
+<!-- Empty State for Targets Without Reports -->
+<section id="report-empty-state" class="hidden bg-surface-card border border-border-subtle rounded-md p-6">
+  {{ empty_state(title='No report for this target yet', description='Select Acme FinTech API v2 (Staging) in the top bar to view the available illustrative assessment report.', icon='description') }}
+</section>
 
 <!-- Report Summary Card -->
 <section id="report-preview-card" class="bg-surface-card border border-border-subtle rounded-md p-6 flex flex-col gap-6">
@@ -40,6 +45,7 @@
     <div class="p-4 rounded bg-surface-input border border-border-subtle">
       <p class="font-label text-label-sm text-on-surface-muted uppercase">Total Endpoints Tested</p>
       <p class="font-headline text-headline-lg text-on-surface tabular-nums mt-1">{{ data.metadata.endpoints_tested }}</p>
+      <p class="font-mono text-mono-sm text-on-surface-muted tabular-nums mt-1">{{ data.metadata.endpoints_not_tested }}</p>
     </div>
     <div class="p-4 rounded bg-surface-input border border-border-subtle">
       <p class="font-label text-label-sm text-on-surface-muted uppercase">Confirmed Findings</p>
@@ -57,18 +63,28 @@
     <p class="font-body text-body-sm text-on-surface-muted leading-relaxed">{{ data.executive_summary }}</p>
   </div>
 
-  <!-- Evidence & Remediation Highlights -->
+  <!-- Top 3 Findings (Demo) & Remediation Highlights -->
   <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
     <div class="p-4 rounded bg-surface-input border border-border-subtle">
-      <h3 class="font-headline text-title-md text-on-surface mb-2">Verified Evidence Summary</h3>
-      <ul class="flex flex-col gap-2 text-body-sm text-on-surface-muted">
+      <h3 class="font-headline text-title-md text-on-surface mb-3">Top 3 Findings (Demo)</h3>
+      <ul id="report-top-findings-list" class="flex flex-col gap-3 text-body-sm text-on-surface-muted">
         {% for ev in data.verified_evidence %}
-        <li><span class="font-mono text-primary-text">{{ ev.id }}</span> — {{ ev.summary }}</li>
+        <li data-report-finding="{{ ev.id }}" class="p-3 rounded bg-surface-card border border-border-subtle flex flex-col gap-2">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex flex-wrap items-center gap-2">
+              <span data-finding-severity>{{ severity_badge(ev.severity) }}</span>
+              <span class="font-mono text-mono-sm text-primary-text">{{ ev.id }}</span>
+              <span data-finding-type class="px-2 py-0.5 rounded-sm bg-surface-elevated border border-border-subtle font-label text-label-sm text-on-surface-muted">{{ ev.category }}</span>
+            </div>
+            <a href="{{ url_for('findings.vulnerability_findings') }}?id={{ ev.id }}" class="font-label text-label-sm text-primary-text hover:underline shrink-0">View details</a>
+          </div>
+          <p class="text-on-surface-muted">{{ ev.summary }}</p>
+        </li>
         {% endfor %}
       </ul>
     </div>
     <div class="p-4 rounded bg-surface-input border border-border-subtle">
-      <h3 class="font-headline text-title-md text-on-surface mb-2">Priority Remediation Recommendations</h3>
+      <h3 class="font-headline text-title-md text-on-surface mb-3">Priority Remediation Recommendations</h3>
       <ul class="flex flex-col gap-2 text-body-sm text-on-surface-muted">
         {% for rec in data.recommendations %}
         <li>{{ rec }}</li>

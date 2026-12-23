@@ -1,11 +1,14 @@
 {
   "telemetry_label": "Illustrative Telemetry",
+  "target_id": "acme-v2",
+  "target_label": "Acme FinTech API v2 (Staging)",
   "report_id": "REPORT-2026-1209",
   "title": "Acme FinTech Core API v2 — Automated Security Assessment",
   "scan_date": "2026-12-09",
   "metadata": {
     "environment": "Staging (api.acme-fintech.internal)",
     "endpoints_tested": "386 / 412",
+    "endpoints_not_tested": "26 not tested",
     "confirmed_findings": 15,
     "distribution": "3 Crit · 6 High · 4 Med · 2 Low"
   },
@@ -13,20 +16,26 @@
   "verified_evidence": [
     {
       "id": "VULN-1042",
+      "severity": "CRITICAL",
+      "category": "BOLA/IDOR",
       "summary": "Cross-tenant IBAN & balance exposure via accountId on GET /api/v2/accounts/{accountId}/transfers"
     },
     {
       "id": "VULN-1041",
+      "severity": "CRITICAL",
+      "category": "BOLA/IDOR",
       "summary": "Unauthorized cross-tenant debit initiation via source_account_id swap on POST /api/v2/transfers/initiate"
     },
     {
       "id": "VULN-1039",
+      "severity": "HIGH",
+      "category": "Fuzzing",
       "summary": "Privilege escalation via role=org_admin mass assignment on PATCH /api/v2/users/{userId}/profile"
     }
   ],
   "recommendations": [
     "1. Enforce tenant-scoped ownership checks at the repository layer for all /api/v2/accounts/* and /api/v2/transfers/* routes.",
     "2. Apply strict positive-amount bounds (> 0.00) and explicit DTO schema allowlisting to reject privileged fields like role.",
-    "3. Replace sequential integer invoice and export identifiers with UUIDv4 tokens verified against caller ownership."
+    "3. Check on the server that the logged-in user owns each invoice and export before returning it. UUIDs can be used as extra protection, but they do not replace this check."
   ]
 }
