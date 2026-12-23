@@ -12,6 +12,7 @@ ENV/
 # Secrets / config (tokens, API keys, target data)
 .env
 .env.*
+!.env.example
 *.key
 *.pem
 secrets.json
@@ -50,3 +51,9 @@ desktop.ini
 
 # Jupyter
 .ipynb_checkpoints/
+
+# Flask instance & local SQLite / generated secret
+instance/
+*.db
+*.sqlite
+*.sqlite3
