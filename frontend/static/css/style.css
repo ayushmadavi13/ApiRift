@@ -77,6 +77,24 @@
   outline-offset: 2px;
 }
 
+/* Hides content visually while keeping it in the accessibility tree */
+.visually-hidden:where(:not(:focus-within, :active)) {
+  position: absolute !important;
+  clip-path: inset(50%) !important;
+  overflow: hidden !important;
+  width: 1px !important;
+  height: 1px !important;
+  margin: -1px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  white-space: nowrap !important;
+}
+
+/* Post-interaction validation state */
+:is(input:user-invalid, input.user-invalid-fallback, input[aria-invalid="true"]) {
+  border-color: #EF4444;
+}
+
 /* Tabular numbers utility reinforcement */
 .tabular-nums {
   font-variant-numeric: tabular-nums;

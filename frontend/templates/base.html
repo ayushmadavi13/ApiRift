@@ -113,7 +113,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
   <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
   {% block head_extra %}{% endblock %}
 </head>
-<body class="bg-surface-base text-on-surface font-body antialiased">
+<body data-authenticated="{{ 'true' if current_user.is_authenticated else 'false' }}" class="bg-surface-base text-on-surface font-body antialiased">
   {% set nav_items = [
     {'endpoint': 'dashboard.overview', 'url': url_for('dashboard.overview'), 'icon': 'dashboard', 'label': 'Overview'},
     {'endpoint': 'dashboard.targets', 'url': url_for('dashboard.targets'), 'icon': 'dns', 'label': 'Target Management'},
@@ -174,10 +174,10 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         <section aria-label="System Status and Documentation" class="pt-3 border-t border-border-subtle flex flex-col gap-3">
           <div class="px-3 py-2 rounded bg-surface-card border border-border-subtle flex items-center justify-between">
             <span class="flex items-center gap-gutter-sm font-body text-body-sm text-on-surface">
-              <span id="system-status-dot" data-component-id="badge-dot" data-component-type="badge" data-component-variant="dot" role="status" aria-label="System offline" class="inline-block w-2 h-2 rounded-full bg-on-surface-muted"></span>
+              <span id="system-status-dot" data-component-id="badge-dot" data-component-type="badge" data-component-variant="dot" role="status" aria-label="{{ 'System online' if current_user.is_authenticated else 'System offline' }}" class="inline-block w-2 h-2 rounded-full {{ 'bg-success' if current_user.is_authenticated else 'bg-on-surface-muted' }}"></span>
               <span>System Status</span>
             </span>
-            <span id="system-status-label" class="font-mono text-mono-sm text-on-surface-muted">Offline</span>
+            <span id="system-status-label" class="font-mono text-mono-sm {{ 'text-on-success-container' if current_user.is_authenticated else 'text-on-surface-muted' }}">{{ 'Online' if current_user.is_authenticated else 'Offline' }}</span>
           </div>
 
           <div class="px-3 py-2 rounded bg-surface-card border border-border-subtle flex items-center justify-between text-body-sm">
@@ -250,19 +250,19 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
             </div>
           </div>
 
-          <button type="button" id="topbar-signin-btn" class="inline-flex items-center gap-gutter-xs px-3.5 py-1.5 rounded bg-primary text-on-primary font-label text-label-lg hover:opacity-90 transition-opacity duration-state-change">
+          <button type="button" id="topbar-signin-btn" class="{{ 'hidden' if current_user.is_authenticated else 'inline-flex' }} items-center gap-gutter-xs px-3.5 py-1.5 rounded bg-primary text-on-primary font-label text-label-lg hover:opacity-90 transition-opacity duration-state-change">
             <span class="material-symbols-outlined text-[18px]" aria-hidden="true">login</span>
             <span>Sign In</span>
           </button>
 
-          <div id="topbar-profile-wrapper" class="relative hidden">
+          <div id="topbar-profile-wrapper" class="relative {{ '' if current_user.is_authenticated else 'hidden' }}">
             <button type="button" id="topbar-avatar-btn" aria-label="Profile menu" aria-haspopup="menu" aria-expanded="false" aria-controls="profile-dropdown-menu" class="w-9 h-9 rounded-full bg-primary-container border border-primary/40 flex items-center justify-center hover:border-primary transition-colors duration-state-change" title="Profile &amp; account menu">
-              <span id="topbar-user-initials" class="font-label text-label-lg text-on-primary-container">SI</span>
+              <span id="topbar-user-initials" class="font-label text-label-lg text-on-primary-container">{{ current_user.initials if current_user.is_authenticated else 'OP' }}</span>
             </button>
             <div id="profile-dropdown-menu" class="hidden absolute right-0 mt-2 w-64 max-w-[calc(100vw-2rem)] bg-surface-elevated border border-border-strong rounded-md overflow-hidden z-30" role="menu" aria-label="Profile menu">
               <div class="px-4 py-3 border-b border-border-subtle">
-                <p id="profile-menu-name" class="font-label text-label-lg text-on-surface truncate">Operator</p>
-                <p id="profile-menu-email" class="font-body text-body-sm text-on-surface-muted truncate">operator@apirift.internal</p>
+                <p id="profile-menu-name" class="font-label text-label-lg text-on-surface truncate">{{ current_user.display_name if current_user.is_authenticated else 'Operator' }}</p>
+                <p id="profile-menu-email" class="font-body text-body-sm text-on-surface-muted truncate">{{ current_user.email if current_user.is_authenticated else 'operator@apirift.internal' }}</p>
               </div>
               <div class="py-1 flex flex-col">
                 <button type="button" id="profile-menu-view-btn" role="menuitem" class="w-full px-4 py-2 text-left flex items-center gap-gutter-md font-body text-body-sm text-on-surface hover:bg-surface-card transition-colors duration-state-change">
@@ -291,6 +291,16 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
 
       <!-- Main Content -->
       <main class="flex-1 p-6 max-w-[1600px] w-full mx-auto flex flex-col gap-6">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+          {% if messages %}
+            <div class="flex flex-col gap-2" aria-live="polite">
+              {% for category, message in messages %}
+                {% set msg_cls = 'bg-critical-container/40 border-critical/40 text-on-critical-container' if category in ['critical', 'error', 'danger'] else ('bg-success-container/40 border-success/40 text-on-success-container' if category == 'success' else ('bg-warning-container/40 border-warning/30 text-on-warning-container' if category == 'warning' else 'bg-surface-elevated border-border-strong text-on-surface')) %}
+                <div class="px-4 py-2.5 rounded border font-body text-body-sm {{ msg_cls }}" role="status">{{ message }}</div>
+              {% endfor %}
+            </div>
+          {% endif %}
+        {% endwith %}
         {% block content %}{% endblock %}
       </main>
     </div>
@@ -322,14 +332,15 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
           <span class="material-symbols-outlined text-[18px]" aria-hidden="true">close</span>
         </button>
       </div>
-      <form id="modal-login-form" class="p-5 flex flex-col gap-4">
+      <form id="modal-login-form" action="{{ url_for('auth.login') }}" method="POST" class="p-5 flex flex-col gap-4">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <label class="flex flex-col gap-gutter-xs">
           <span class="font-label text-label-lg text-on-surface">Email</span>
-          <input id="modal-login-email" type="email" required placeholder="you@example.com" class="w-full px-3 py-2 rounded bg-surface-input border border-border-strong text-on-surface font-body text-body-sm placeholder:text-on-surface-subtle focus:border-primary focus:ring-1 focus:ring-primary">
+          <input id="modal-login-email" name="email" type="email" autocomplete="username" spellcheck="false" required placeholder="you@example.com" class="w-full px-3 py-2 rounded bg-surface-input border border-border-strong text-on-surface font-body text-body-sm placeholder:text-on-surface-subtle focus:border-primary focus:ring-1 focus:ring-primary">
         </label>
         <label class="flex flex-col gap-gutter-xs">
           <span class="font-label text-label-lg text-on-surface">Passphrase</span>
-          <input id="modal-login-password" type="password" required placeholder="Enter passphrase" class="w-full px-3 py-2 rounded bg-surface-input border border-border-strong text-on-surface font-mono text-mono-sm placeholder:text-on-surface-subtle focus:border-primary focus:ring-1 focus:ring-primary">
+          <input id="modal-login-password" name="password" type="password" autocomplete="current-password" required placeholder="Enter passphrase" class="w-full px-3 py-2 rounded bg-surface-input border border-border-strong text-on-surface font-mono text-mono-sm placeholder:text-on-surface-subtle focus:border-primary focus:ring-1 focus:ring-primary">
         </label>
         <p id="modal-login-status" class="hidden px-3 py-2 rounded bg-warning-container/40 border border-warning/30 font-body text-body-sm text-on-warning-container" role="status"></p>
         <div class="pt-1 flex items-center justify-between gap-3">
@@ -352,15 +363,15 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
       <div class="p-5 flex flex-col gap-4">
         <div class="p-3 rounded bg-surface-input border border-border-subtle">
           <p class="font-label text-label-sm text-on-surface-muted uppercase">Name</p>
-          <p id="profile-modal-name" class="font-body text-body-md text-on-surface mt-1">Operator</p>
+          <p id="profile-modal-name" class="font-body text-body-md text-on-surface mt-1">{{ current_user.display_name if current_user.is_authenticated else 'Operator' }}</p>
         </div>
         <div class="p-3 rounded bg-surface-input border border-border-subtle">
           <p class="font-label text-label-sm text-on-surface-muted uppercase">Email</p>
-          <p id="profile-modal-email" class="font-mono text-mono-sm text-on-surface mt-1 break-all">operator@apirift.internal</p>
+          <p id="profile-modal-email" class="font-mono text-mono-sm text-on-surface mt-1 break-all">{{ current_user.email if current_user.is_authenticated else 'operator@apirift.internal' }}</p>
         </div>
         <div class="p-3 rounded bg-surface-input border border-border-subtle">
           <p class="font-label text-label-sm text-on-surface-muted uppercase">Role</p>
-          <p id="profile-modal-role" class="font-body text-body-md text-secondary mt-1">AppSec</p>
+          <p id="profile-modal-role" class="font-body text-body-md text-secondary mt-1">{{ current_user.role if current_user.is_authenticated else 'AppSec' }}</p>
         </div>
         <div class="pt-1 flex justify-end">
           <button type="button" data-close-modal="profile-modal" class="px-4 py-2 rounded bg-surface-elevated border border-border-strong font-label text-label-lg text-on-surface hover:bg-surface-input">Close</button>
@@ -382,7 +393,10 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         <p class="font-body text-body-sm text-on-surface-muted">Are you sure you want to log out of the current ApiRift session?</p>
         <div class="flex items-center justify-end gap-2">
           <button type="button" data-close-modal="logout-confirm-modal" class="px-4 py-2 rounded bg-surface-elevated border border-border-strong font-label text-label-lg text-on-surface hover:bg-surface-input">Cancel</button>
-          <button type="button" id="confirm-logout-action-btn" class="px-4 py-2 rounded bg-critical text-on-critical font-label text-label-lg hover:opacity-90">Logout</button>
+          <form action="{{ url_for('auth.logout') }}" method="POST" class="inline">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" id="confirm-logout-action-btn" class="px-4 py-2 rounded bg-critical text-on-critical font-label text-label-lg hover:opacity-90">Logout</button>
+          </form>
         </div>
       </div>
     </div>

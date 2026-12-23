@@ -4,24 +4,7 @@
 
   const TARGET_KEY = 'apirift.selectedTarget';
   const SCAN_KEY = 'apirift.scanState';
-  const PREVIEW_DASHBOARD_KEY = 'apirift.previewDashboard';
-
-  // Single frontend auth state flags for backend wiring later
-  const hasAccount = false;
-  const isSignedIn = false;
-
-  // Redirect first-time users (hasAccount === false) to /login unless returning via "Back to Dashboard"
-  (function enforceFirstRunAccountRoute() {
-    const path = window.location.pathname;
-    if (path === '/login') return;
-    let allowDashboardPreview = false;
-    try {
-      allowDashboardPreview = sessionStorage.getItem(PREVIEW_DASHBOARD_KEY) === '1';
-    } catch (_) {}
-    if (!hasAccount && !allowDashboardPreview) {
-      window.location.replace('/login');
-    }
-  })();
+  const isSignedIn = document.body?.dataset.authenticated === 'true';
 
   function escapeHtml(str) {
     return String(str ?? '')
@@ -222,7 +205,7 @@
       });
     });
 
-    // Single signed-in flag (default false until backend auth is connected)
+    // Server-provided auth state drives top-bar controls and status dot
     const signInBtn = document.getElementById('topbar-signin-btn');
     const profileWrapper = document.getElementById('topbar-profile-wrapper');
     const statusDot = document.getElementById('system-status-dot');
@@ -275,15 +258,6 @@
         openModal(loginModal);
       });
     }
-
-    document.getElementById('modal-login-form')?.addEventListener('submit', (e) => {
-      e.preventDefault();
-      if (loginStatusEl) {
-        loginStatusEl.textContent = 'Login is not connected yet';
-        loginStatusEl.classList.remove('hidden');
-      }
-      showToast('Login is not connected yet', 'info');
-    });
 
     function closeProfileMenu(restoreFocus = false) {
       if (!profileMenu || !profileBtn) return;
@@ -371,11 +345,6 @@
     document.getElementById('profile-menu-logout-btn')?.addEventListener('click', () => {
       closeProfileMenu(false);
       openModal(logoutConfirmModal);
-    });
-
-    document.getElementById('confirm-logout-action-btn')?.addEventListener('click', () => {
-      closeModal(logoutConfirmModal);
-      showToast('Logout will work after backend login is added', 'info');
     });
 
     document.addEventListener('keydown', (e) => {
@@ -538,12 +507,82 @@
   };
 
   function initLoginAndCreatePage() {
+    const authCard = document.getElementById('auth-card');
     const createForm = document.getElementById('page-create-form');
     const loginForm = document.getElementById('page-login-form');
     const subtitle = document.getElementById('auth-page-subtitle');
     if (!createForm || !loginForm) return;
 
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    const passphraseComplexityRegex = /^(?=.*\d)(?=.*[a-z])(?=.*[A-Z])(?=.*[^A-Za-z0-9\s]).{12,128}$/;
+    const touchedFields = new WeakSet();
+    const announcedFields = new WeakSet();
+
+    // Shared polite live region for announcing blur-time validation feedback
+    const announcer = document.createElement('div');
+    announcer.setAttribute('aria-live', 'polite');
+    announcer.className = 'visually-hidden';
+    document.body.appendChild(announcer);
+    let announceTimer = null;
+    let lastAnnouncedEl = null;
+
+    function announceError(input, message) {
+      if (!message) return;
+      const labelText = input.labels?.[0]?.textContent?.replace('*', '').trim() || '';
+      clearTimeout(announceTimer);
+      announcer.textContent = '';
+      lastAnnouncedEl = input;
+      announceTimer = setTimeout(() => {
+        announcer.textContent = labelText ? `${labelText}: Error: ${message}` : `Error: ${message}`;
+      }, 450);
+    }
+
+    function linkError(input, shown) {
+      const errorId = input.dataset.error;
+      if (!errorId) return;
+      const ids = (input.getAttribute('aria-describedby') || '')
+        .split(/\s+/)
+        .filter((id) => id && id !== errorId);
+      if (shown) ids.push(errorId);
+      if (ids.length) {
+        input.setAttribute('aria-describedby', ids.join(' '));
+      } else {
+        input.removeAttribute('aria-describedby');
+      }
+    }
+
+    function setFieldError(input, message, announce = false) {
+      if (!input) return true;
+      const errorEl = input.dataset.error ? document.getElementById(input.dataset.error) : null;
+      const textEl = errorEl?.querySelector('[data-error-text]') || errorEl;
+
+      if (message) {
+        if (textEl) textEl.textContent = message;
+        if (errorEl) errorEl.classList.remove('hidden');
+        input.classList.remove('border-border-strong');
+        input.classList.add('border-critical');
+        input.setAttribute('aria-invalid', 'true');
+        linkError(input, true);
+        if (announce && !announcedFields.has(input)) {
+          announceError(input, message);
+          announcedFields.add(input);
+        }
+        return false;
+      }
+
+      if (textEl) textEl.textContent = '';
+      if (errorEl) errorEl.classList.add('hidden');
+      input.classList.remove('border-critical');
+      input.classList.add('border-border-strong');
+      input.setAttribute('aria-invalid', 'false');
+      linkError(input, false);
+      announcedFields.delete(input);
+      if (lastAnnouncedEl === input) {
+        clearTimeout(announceTimer);
+        announcer.textContent = '';
+      }
+      return true;
+    }
 
     function showAuthView(view) {
       const isCreate = view === 'create';
@@ -554,30 +593,19 @@
       if (subtitle) {
         subtitle.textContent = isCreate ? 'Create your operator account' : 'Operator Console Sign In';
       }
-      document.getElementById('page-create-notice')?.classList.add('hidden');
-      document.getElementById('page-login-notice')?.classList.add('hidden');
     }
 
     const params = new URLSearchParams(window.location.search);
     const requestedView = params.get('view');
-    if (requestedView === 'signin') {
-      showAuthView('signin');
-    } else if (requestedView === 'create') {
-      showAuthView('create');
+    const serverView = authCard?.dataset.initialView || 'create';
+    if (requestedView === 'signin' || requestedView === 'create') {
+      showAuthView(requestedView);
     } else {
-      showAuthView(hasAccount ? 'signin' : 'create');
+      showAuthView(serverView === 'signin' ? 'signin' : 'create');
     }
 
     document.getElementById('switch-to-signin-btn')?.addEventListener('click', () => showAuthView('signin'));
     document.getElementById('switch-to-create-btn')?.addEventListener('click', () => showAuthView('create'));
-
-    document.querySelectorAll('[data-back-to-dashboard]').forEach((link) => {
-      link.addEventListener('click', () => {
-        try {
-          sessionStorage.setItem(PREVIEW_DASHBOARD_KEY, '1');
-        } catch (_) {}
-      });
-    });
 
     document.querySelectorAll('[data-toggle-passphrase]').forEach((btn) => {
       btn.addEventListener('click', () => {
@@ -585,117 +613,117 @@
         if (!input) return;
         const showing = input.type === 'text';
         input.type = showing ? 'password' : 'text';
+        btn.setAttribute('aria-pressed', showing ? 'false' : 'true');
         const icon = btn.querySelector('.material-symbols-outlined');
         if (icon) icon.textContent = showing ? 'visibility' : 'visibility_off';
         btn.setAttribute('aria-label', showing ? 'Show passphrase' : 'Hide passphrase');
       });
     });
 
-    function setFieldError(inputId, errorId, message) {
-      const input = document.getElementById(inputId);
-      const err = document.getElementById(errorId);
-      if (!input || !err) return;
-      if (message) {
-        err.textContent = message;
-        err.classList.remove('hidden');
-        input.classList.remove('border-border-strong');
-        input.classList.add('border-critical');
-        input.setAttribute('aria-invalid', 'true');
-      } else {
-        err.textContent = '';
-        err.classList.add('hidden');
-        input.classList.remove('border-critical');
-        input.classList.add('border-border-strong');
-        input.removeAttribute('aria-invalid');
+    function validateCreateField(input) {
+      const id = input.id;
+      if (id === 'create-name') {
+        const val = input.value.trim();
+        if (!val) return 'Full name is required.';
+        if (val.length < 2 || val.length > 120) return 'Full name must be between 2 and 120 characters.';
+        return '';
       }
+      if (id === 'create-email') {
+        const val = input.value.trim();
+        if (!val) return 'Email is required.';
+        if (!emailRegex.test(val)) return 'Enter an email address in the format you@example.com.';
+        return '';
+      }
+      if (id === 'create-password') {
+        const val = input.value;
+        if (!val) return 'Passphrase is required.';
+        if (val.length < 12) return 'Passphrase must be at least 12 characters.';
+        if (val.length > 128) return 'Passphrase must be 128 characters or fewer.';
+        if (!passphraseComplexityRegex.test(val)) {
+          return 'Include uppercase, lowercase, a number, and a special character.';
+        }
+        return '';
+      }
+      if (id === 'create-confirm-password') {
+        const pass = document.getElementById('create-password')?.value || '';
+        const val = input.value;
+        if (!val) return 'Please confirm your passphrase.';
+        if (val !== pass) return 'Passphrases do not match.';
+        return '';
+      }
+      return '';
     }
 
-    createForm.addEventListener('submit', (e) => {
-      e.preventDefault();
-      const notice = document.getElementById('page-create-notice');
-      notice?.classList.add('hidden');
-
-      const name = document.getElementById('create-name')?.value.trim() || '';
-      const email = document.getElementById('create-email')?.value.trim() || '';
-      const pass = document.getElementById('create-password')?.value || '';
-      const confirm = document.getElementById('create-confirm-password')?.value || '';
-
-      let valid = true;
-
-      if (!name) {
-        setFieldError('create-name', 'create-name-error', 'Full name is required.');
-        valid = false;
-      } else {
-        setFieldError('create-name', 'create-name-error', '');
+    function validateLoginField(input) {
+      const id = input.id;
+      if (id === 'page-login-email') {
+        const val = input.value.trim();
+        if (!val) return 'Email is required.';
+        if (!emailRegex.test(val)) return 'Enter an email address in the format you@example.com.';
+        return '';
       }
-
-      if (!email) {
-        setFieldError('create-email', 'create-email-error', 'Email is required.');
-        valid = false;
-      } else if (!emailRegex.test(email)) {
-        setFieldError('create-email', 'create-email-error', 'Enter a valid email address.');
-        valid = false;
-      } else {
-        setFieldError('create-email', 'create-email-error', '');
+      if (id === 'page-login-password') {
+        if (!input.value) return 'Passphrase is required.';
+        return '';
       }
+      return '';
+    }
 
-      if (!pass) {
-        setFieldError('create-password', 'create-password-error', 'Passphrase is required.');
-        valid = false;
-      } else if (pass.length < 12) {
-        setFieldError('create-password', 'create-password-error', 'Passphrase must be at least 12 characters.');
-        valid = false;
-      } else {
-        setFieldError('create-password', 'create-password-error', '');
-      }
+    function bindPostInteractionValidation(form, validator) {
+      const inputs = Array.from(form.querySelectorAll('input[data-error]'));
+      inputs.forEach((input) => {
+        input.addEventListener('blur', () => {
+          if (!touchedFields.has(input) && !input.value) return;
+          touchedFields.add(input);
+          setFieldError(input, validator(input), true);
+        });
+        input.addEventListener('input', () => {
+          touchedFields.add(input);
+          const msg = validator(input);
+          if (!msg || input.getAttribute('aria-invalid') === 'true') {
+            setFieldError(input, msg, false);
+          }
+          if (input.id === 'create-password') {
+            const confirmInput = document.getElementById('create-confirm-password');
+            if (confirmInput && confirmInput.value) {
+              setFieldError(confirmInput, validator(confirmInput), false);
+            }
+          }
+        });
+      });
 
-      if (!confirm) {
-        setFieldError('create-confirm-password', 'create-confirm-error', 'Please confirm your passphrase.');
-        valid = false;
-      } else if (confirm !== pass) {
-        setFieldError('create-confirm-password', 'create-confirm-error', 'Passphrases do not match.');
-        valid = false;
-      } else {
-        setFieldError('create-confirm-password', 'create-confirm-error', '');
-      }
+      let submitting = false;
+      form.addEventListener('submit', (e) => {
+        if (submitting) {
+          e.preventDefault();
+          return;
+        }
+        let firstInvalid = null;
+        inputs.forEach((input) => {
+          touchedFields.add(input);
+          const msg = validator(input);
+          const ok = setFieldError(input, msg, false);
+          if (!ok && !firstInvalid) firstInvalid = input;
+        });
 
-      if (valid && notice) {
-        notice.textContent = 'Account creation is not connected yet';
-        notice.classList.remove('hidden');
-      }
-    });
+        if (firstInvalid) {
+          e.preventDefault();
+          firstInvalid.focus();
+          return;
+        }
 
-    loginForm.addEventListener('submit', (e) => {
-      e.preventDefault();
-      const notice = document.getElementById('page-login-notice');
-      notice?.classList.add('hidden');
+        submitting = true;
+        const submitBtn = form.querySelector('button[type="submit"]');
+        if (submitBtn) {
+          requestAnimationFrame(() => {
+            submitBtn.disabled = true;
+          });
+        }
+      });
+    }
 
-      const email = document.getElementById('page-login-email')?.value.trim() || '';
-      const pass = document.getElementById('page-login-password')?.value || '';
-      let valid = true;
-
-      if (!email) {
-        setFieldError('page-login-email', 'signin-email-error', 'Email is required.');
-        valid = false;
-      } else if (!emailRegex.test(email)) {
-        setFieldError('page-login-email', 'signin-email-error', 'Enter a valid email address.');
-        valid = false;
-      } else {
-        setFieldError('page-login-email', 'signin-email-error', '');
-      }
-
-      if (!pass) {
-        setFieldError('page-login-password', 'signin-password-error', 'Passphrase is required.');
-        valid = false;
-      } else {
-        setFieldError('page-login-password', 'signin-password-error', '');
-      }
-
-      if (valid && notice) {
-        notice.textContent = 'Login is not connected yet';
-        notice.classList.remove('hidden');
-      }
-    });
+    bindPostInteractionValidation(createForm, validateCreateField);
+    bindPostInteractionValidation(loginForm, validateLoginField);
   }
 
   document.addEventListener('DOMContentLoaded', () => {
