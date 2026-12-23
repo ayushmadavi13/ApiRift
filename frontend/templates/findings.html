@@ -18,7 +18,7 @@
   </div>
 </div>
 
-<!-- 5 Severity Summary Cards (15 Total) -->
+<!-- 5 Severity Summary Cards -->
 <section aria-label="Severity Summary" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
   <div class="bg-surface-card border border-border-subtle rounded-md p-4">
     <p class="font-label text-label-sm text-on-surface-muted uppercase">Total Findings</p>
@@ -67,15 +67,13 @@
       </select>
       <select id="findings-filter-target" aria-label="Target" class="px-3 py-1.5 rounded bg-surface-input border border-border-strong text-on-surface font-body text-body-sm">
         <option value="">Target: All</option>
-        <option value="Acme FinTech API v2">Acme FinTech API v2</option>
-        <option value="NovaPay Auth Gateway">NovaPay Auth Gateway</option>
-        <option value="Partner Billing Portal">Partner Billing Portal</option>
       </select>
     </div>
     <span id="findings-match-count" class="font-mono text-mono-sm text-on-surface-muted tabular-nums">{{ data.findings|length }} shown</span>
   </div>
 
   <div data-state-panel="populated" class="overflow-x-auto">
+    {% if data.findings %}
     <table data-component-type="table" data-component-variant="table-selectable" class="w-full text-left border-collapse">
       <thead>
         <tr class="border-b border-border-subtle bg-surface-elevated">
@@ -108,14 +106,18 @@
         {% endfor %}
       </tbody>
     </table>
+    {% else %}
+      {{ empty_state(title='No data yet', description='Run a BOLA/IDOR scan or API fuzzer job to populate findings.', icon='bug_report') }}
+    {% endif %}
   </div>
   <div id="findings-empty-filter" class="hidden">{{ empty_state(title='No findings match current filters', description='Adjust Type, Severity, Confidence, or Target filters to view vulnerability evidence.', icon='bug_report', action_label='Reset Filters', action_onclick='window.ApiRiftPages.resetFindingsFilters()') }}</div>
   <div data-state-panel="loading" class="hidden">{{ loading_state(rows=6) }}</div>
-  <div data-state-panel="empty" class="hidden">{{ empty_state(title='No vulnerability findings recorded', description='Run a BOLA/IDOR scan or API fuzzer job to populate findings.', icon='bug_report') }}</div>
+  <div data-state-panel="empty" class="hidden">{{ empty_state(title='No data yet', description='Run a BOLA/IDOR scan or API fuzzer job to populate findings.', icon='bug_report') }}</div>
   <div data-state-panel="error" class="hidden">{{ error_state(title='Findings telemetry error', description='Unable to read vulnerability findings dataset.') }}</div>
 </section>
 
 <!-- Detailed Vulnerability Inspection Panel -->
+{% if data.findings %}
 {% set first_f = data.findings[0] %}
 <section id="finding-detail-panel" aria-label="Finding Detail" class="bg-surface-card border border-border-subtle rounded-md p-6 flex flex-col gap-5">
   <header class="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-border-subtle pb-4">
@@ -152,6 +154,11 @@
     {{ code_block(first_f.evidence.test_response, title='Test HTTP Response (Evidence)', tone='critical', id='fd-test-res') }}
   </div>
 </section>
+{% else %}
+<section id="finding-detail-panel" aria-label="Finding Detail" class="bg-surface-card border border-border-subtle rounded-md p-6">
+  {{ empty_state(title='No data yet', description='Select a finding to inspect proof of vulnerability, HTTP diffs, and remediation guidance.', icon='bug_report') }}
+</section>
+{% endif %}
 
 <script id="findings-data-json" type="application/json">{{ data|tojson }}</script>
 {% endblock %}

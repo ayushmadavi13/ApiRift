@@ -25,6 +25,7 @@
 <!-- Captured Traffic Table -->
 <section class="bg-surface-card border border-border-subtle rounded-md overflow-hidden" data-state-region="history-table">
   <div data-state-panel="populated" class="overflow-x-auto">
+    {% if data.requests %}
     <table data-component-type="table" data-component-variant="table-selectable" class="w-full text-left border-collapse">
       <thead>
         <tr class="border-b border-border-subtle bg-surface-elevated">
@@ -51,21 +52,24 @@
         {% endfor %}
       </tbody>
     </table>
+    {% else %}
+      {{ empty_state(title='No data yet', description='Route API client requests through OWASP ZAP or trigger a scan to inspect HTTP traffic.', icon='http') }}
+    {% endif %}
   </div>
   <div data-state-panel="loading" class="hidden">{{ loading_state(rows=4) }}</div>
-  <div data-state-panel="empty" class="hidden">{{ empty_state(title='No proxy traffic captured', description='Route API client requests through OWASP ZAP or trigger a scan to inspect HTTP traffic.', icon='http') }}</div>
+  <div data-state-panel="empty" class="hidden">{{ empty_state(title='No data yet', description='Route API client requests through OWASP ZAP or trigger a scan to inspect HTTP traffic.', icon='http') }}</div>
   <div data-state-panel="error" class="hidden">{{ error_state(title='History telemetry error', description='Unable to read captured request log.') }}</div>
 </section>
 
 <!-- Two-Panel Inspector: LEFT Request | RIGHT Response -->
-{% set active_req = data.requests[0] %}
+{% set active_req = data.requests[0] if data.requests else None %}
 <section class="grid grid-cols-1 lg:grid-cols-2 gap-6">
   <!-- LEFT: HTTP Request -->
   <article class="bg-surface-card border border-border-subtle rounded-md overflow-hidden flex flex-col">
     <header class="px-4 py-3 bg-surface-elevated border-b border-border-subtle flex items-center justify-between gap-2">
       <div class="flex items-center gap-2 shrink-0">
         <span class="font-headline text-title-md text-on-surface">HTTP Request</span>
-        <span id="req-pane-method" class="px-2 py-0.5 rounded-sm bg-secondary-container text-on-secondary-container font-mono text-mono-sm">{{ active_req.method }}</span>
+        <span id="req-pane-method" class="px-2 py-0.5 rounded-sm bg-secondary-container text-on-secondary-container font-mono text-mono-sm">{{ active_req.method if active_req else '—' }}</span>
       </div>
       <div class="flex items-center gap-1 shrink-0" role="tablist" aria-label="Request view mode">
         <button type="button" data-pane-tab="request:json" class="px-2.5 py-1 rounded-sm bg-surface-card text-on-surface font-label text-label-sm">JSON</button>
@@ -74,8 +78,8 @@
       </div>
     </header>
     <div class="p-4 flex flex-col gap-3">
-      <div id="req-pane-line" class="font-mono text-mono-sm text-secondary bg-surface-input border border-border-subtle rounded px-3 py-2 break-all">{{ active_req.request_line }}</div>
-      <pre id="req-pane-body" class="p-3 rounded bg-surface-input border border-border-subtle font-mono text-mono-sm text-on-surface overflow-x-auto leading-relaxed">{{ active_req.request_body }}</pre>
+      <div id="req-pane-line" class="font-mono text-mono-sm text-secondary bg-surface-input border border-border-subtle rounded px-3 py-2 break-all">{{ active_req.request_line if active_req else 'No data yet' }}</div>
+      <pre id="req-pane-body" class="p-3 rounded bg-surface-input border border-border-subtle font-mono text-mono-sm text-on-surface-muted overflow-x-auto leading-relaxed">{{ active_req.request_body if active_req else '—' }}</pre>
     </div>
   </article>
 
@@ -84,7 +88,7 @@
     <header class="px-4 py-3 bg-surface-elevated border-b border-border-subtle flex items-center justify-between gap-2">
       <div class="flex items-center gap-2 shrink-0">
         <span class="font-headline text-title-md text-on-surface">HTTP Response</span>
-        <span id="res-pane-status" class="px-2 py-0.5 rounded-sm bg-success-container text-on-success-container font-mono text-mono-sm tabular-nums">{{ active_req.status }} · {{ active_req.duration }}</span>
+        <span id="res-pane-status" class="px-2 py-0.5 rounded-sm bg-surface-card border border-border-subtle text-on-surface-muted font-mono text-mono-sm tabular-nums">{{ (active_req.status ~ ' · ' ~ active_req.duration) if active_req else '—' }}</span>
       </div>
       <div class="flex items-center gap-1 shrink-0" role="tablist" aria-label="Response view mode">
         <button type="button" data-pane-tab="response:json" class="px-2.5 py-1 rounded-sm bg-surface-card text-on-surface font-label text-label-sm">JSON</button>
@@ -93,8 +97,8 @@
       </div>
     </header>
     <div class="p-4 flex flex-col gap-3">
-      <div id="res-pane-line" class="font-mono text-mono-sm text-on-success-container bg-surface-input border border-border-subtle rounded px-3 py-2 break-all">{{ active_req.response_line }}</div>
-      <pre id="res-pane-body" class="p-3 rounded bg-surface-input border border-border-subtle font-mono text-mono-sm text-on-surface overflow-x-auto leading-relaxed">{{ active_req.response_body }}</pre>
+      <div id="res-pane-line" class="font-mono text-mono-sm text-on-surface-muted bg-surface-input border border-border-subtle rounded px-3 py-2 break-all">{{ active_req.response_line if active_req else 'No data yet' }}</div>
+      <pre id="res-pane-body" class="p-3 rounded bg-surface-input border border-border-subtle font-mono text-mono-sm text-on-surface-muted overflow-x-auto leading-relaxed">{{ active_req.response_body if active_req else '—' }}</pre>
     </div>
   </article>
 </section>

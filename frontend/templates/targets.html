@@ -17,6 +17,7 @@
 </div>
 
 <!-- Registered Targets Selector Strip -->
+{% if data.targets %}
 <section id="targets-strip" aria-label="Registered Targets" class="grid grid-cols-1 md:grid-cols-3 gap-4">
   {% for t in data.targets %}
   <button type="button" data-target-card="{{ t.id }}" class="text-left bg-surface-card border {{ 'border-primary' if loop.first else 'border-border-subtle hover:border-border-strong' }} rounded-md p-4 flex flex-col gap-2 transition-colors duration-state-change">
@@ -128,6 +129,11 @@
     </div>
   </article>
 </section>
+{% else %}
+<section class="bg-surface-card border border-border-subtle rounded-md p-6">
+  {{ empty_state(title='No targets yet', description='Add an authorized target to configure scope, domain allowlists, and rate limits.', icon='dns') }}
+</section>
+{% endif %}
 
 <!-- Add Target Modal -->
 <div id="add-target-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-surface-base/80 p-4" role="dialog" aria-modal="true" aria-labelledby="add-target-title">
@@ -141,11 +147,11 @@
     <form id="add-target-form" class="p-5 flex flex-col gap-4">
       <label class="flex flex-col gap-gutter-xs">
         <span class="font-label text-label-lg text-on-surface">Target Name</span>
-        <input id="new-target-name" type="text" required placeholder="e.g. Treasury Settlement API" class="w-full px-3 py-2 rounded bg-surface-input border border-border-strong text-on-surface font-body text-body-sm">
+        <input id="new-target-name" type="text" required placeholder="e.g. Staging API" class="w-full px-3 py-2 rounded bg-surface-input border border-border-strong text-on-surface font-body text-body-sm">
       </label>
       <label class="flex flex-col gap-gutter-xs">
         <span class="font-label text-label-lg text-on-surface">Base URL</span>
-        <input id="new-target-url" type="url" required placeholder="https://staging-treasury.acme-fintech.internal" class="w-full px-3 py-2 rounded bg-surface-input border border-border-strong text-on-surface font-mono text-mono-sm">
+        <input id="new-target-url" type="url" required placeholder="https://api.example.com" class="w-full px-3 py-2 rounded bg-surface-input border border-border-strong text-on-surface font-mono text-mono-sm">
       </label>
       <label class="flex flex-col gap-gutter-xs">
         <span class="font-label text-label-lg text-on-surface">Environment</span>

@@ -11,9 +11,11 @@
     </div>
   </div>
   <div class="flex flex-wrap items-center gap-2 no-print">
-    <button id="export-pdf-btn" type="button" class="px-3 py-2 rounded bg-surface-elevated border border-border-strong font-label text-label-lg text-on-surface hover:bg-surface-input transition-colors duration-state-change">Export PDF</button>
-    <button id="export-html-btn" type="button" class="px-3 py-2 rounded bg-surface-elevated border border-border-strong font-label text-label-lg text-on-surface hover:bg-surface-input transition-colors duration-state-change">Export HTML</button>
-    <button id="export-json-btn" type="button" class="px-3 py-2 rounded bg-surface-elevated border border-border-strong font-label text-label-lg text-on-surface hover:bg-surface-input transition-colors duration-state-change">Export JSON</button>
+    {% set has_report = (data.report_id|default('')|length > 0) %}
+    {% set dis_cls = 'opacity-50 cursor-not-allowed' if not has_report else 'hover:bg-surface-input' %}
+    <button id="export-pdf-btn" type="button" {% if not has_report %}disabled aria-disabled="true"{% endif %} class="px-3 py-2 rounded bg-surface-elevated border border-border-strong font-label text-label-lg text-on-surface {{ dis_cls }} transition-colors duration-state-change">Export PDF</button>
+    <button id="export-html-btn" type="button" {% if not has_report %}disabled aria-disabled="true"{% endif %} class="px-3 py-2 rounded bg-surface-elevated border border-border-strong font-label text-label-lg text-on-surface {{ dis_cls }} transition-colors duration-state-change">Export HTML</button>
+    <button id="export-json-btn" type="button" {% if not has_report %}disabled aria-disabled="true"{% endif %} class="px-3 py-2 rounded bg-surface-elevated border border-border-strong font-label text-label-lg text-on-surface {{ dis_cls }} transition-colors duration-state-change">Export JSON</button>
     <button id="generate-report-btn" type="button" class="inline-flex items-center gap-gutter-sm px-4 py-2 rounded bg-primary text-on-primary font-label text-label-lg hover:opacity-90 transition-opacity duration-state-change">
       <span class="material-symbols-outlined text-[18px]" aria-hidden="true">add</span>
       <span>Generate Report</span>
@@ -22,15 +24,15 @@
 </div>
 
 <!-- Empty State for Targets Without Reports -->
-<section id="report-empty-state" class="hidden bg-surface-card border border-border-subtle rounded-md p-6">
-  {{ empty_state(title='No report for this target yet', description='Select Acme FinTech API v2 (Staging) in the top bar to view the available illustrative assessment report.', icon='description') }}
+<section id="report-empty-state" class="{{ 'hidden' if data.report_id else '' }} bg-surface-card border border-border-subtle rounded-md p-6">
+  {{ empty_state(title='No report yet', description='Run an authorized scan against a registered target to generate an assessment report.', icon='description') }}
 </section>
 
 <!-- Report Summary Card -->
-<section id="report-preview-card" class="bg-surface-card border border-border-subtle rounded-md p-6 flex flex-col gap-6">
+<section id="report-preview-card" class="{{ '' if data.report_id else 'hidden' }} bg-surface-card border border-border-subtle rounded-md p-6 flex flex-col gap-6">
   <header class="border-b border-border-subtle pb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
     <div>
-      <span class="font-mono text-mono-sm text-secondary">{{ data.report_id }} · ILLUSTRATIVE ASSESSMENT</span>
+      <span class="font-mono text-mono-sm text-secondary">{{ data.report_id }}</span>
       <h2 class="font-headline text-headline-md text-on-surface mt-1">{{ data.title }}</h2>
     </div>
     <span id="report-scan-date" class="font-mono text-mono-sm text-on-surface-muted tabular-nums">Scan Date: {{ data.scan_date }}</span>
@@ -63,10 +65,10 @@
     <p class="font-body text-body-sm text-on-surface-muted leading-relaxed">{{ data.executive_summary }}</p>
   </div>
 
-  <!-- Top 3 Findings (Demo) & Remediation Highlights -->
+  <!-- Top Findings & Remediation Highlights -->
   <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
     <div class="p-4 rounded bg-surface-input border border-border-subtle">
-      <h3 class="font-headline text-title-md text-on-surface mb-3">Top 3 Findings (Demo)</h3>
+      <h3 class="font-headline text-title-md text-on-surface mb-3">Top Findings</h3>
       <ul id="report-top-findings-list" class="flex flex-col gap-3 text-body-sm text-on-surface-muted">
         {% for ev in data.verified_evidence %}
         <li data-report-finding="{{ ev.id }}" class="p-3 rounded bg-surface-card border border-border-subtle flex flex-col gap-2">

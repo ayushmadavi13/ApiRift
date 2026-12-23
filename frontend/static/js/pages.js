@@ -45,10 +45,9 @@
     if (form) {
       form.addEventListener('submit', (e) => {
         e.preventDefault();
-        const profile = document.getElementById('modal-scan-profile')?.value || 'Security Scan';
         modal.classList.add('hidden');
         modal.classList.remove('flex');
-        window.ApiRift.startScanSimulation(profile);
+        window.ApiRift.showToast('Backend not connected yet', 'info');
       });
     }
   }
@@ -104,13 +103,7 @@
       const btn = document.getElementById('add-domain-btn');
       if (!btn || !domainsList) return;
       btn.addEventListener('click', () => {
-        const domain = window.prompt('Enter authorized domain to allowlist (e.g. sandbox.acme-fintech.internal):');
-        if (!domain || !domain.trim()) return;
-        const span = document.createElement('span');
-        span.className = 'px-2.5 py-1 rounded-sm bg-secondary-container text-on-secondary-container font-mono text-mono-sm';
-        span.textContent = domain.trim();
-        domainsList.insertBefore(span, btn);
-        window.ApiRift.showToast(`Added ${domain.trim()} to target allowlist.`, 'success');
+        window.ApiRift.showToast('Backend not connected yet', 'info');
       });
     }
     bindAddDomain();
@@ -118,7 +111,7 @@
     cards.forEach((card) => {
       card.addEventListener('click', () => {
         const id = card.getAttribute('data-target-card');
-        const target = payload.targets.find((t) => t.id === id);
+        const target = (payload.targets || []).find((t) => t.id === id);
         cards.forEach((c) => {
           c.classList.remove('border-primary');
           c.classList.add('border-border-subtle');
@@ -130,11 +123,11 @@
     });
 
     document.getElementById('validate-scope-btn')?.addEventListener('click', () => {
-      window.ApiRift.showToast('Scope validated: 0 overlapping exclusions, domain allowlist intact.', 'success');
+      window.ApiRift.showToast('Backend not connected yet', 'info');
     });
 
     document.getElementById('save-target-btn')?.addEventListener('click', () => {
-      window.ApiRift.showToast('Target policy saved to illustrative local session.', 'success');
+      window.ApiRift.showToast('Backend not connected yet', 'info');
     });
 
     const addBtn = document.getElementById('add-target-btn');
@@ -149,25 +142,9 @@
     if (form && modal) {
       form.addEventListener('submit', (e) => {
         e.preventDefault();
-        const name = document.getElementById('new-target-name')?.value?.trim();
-        const url = document.getElementById('new-target-url')?.value?.trim();
-        const env = document.getElementById('new-target-env')?.value || 'Staging';
-        if (!name || !url) return;
         modal.classList.add('hidden');
         modal.classList.remove('flex');
-        renderTarget({
-          name,
-          base_url: url,
-          environment: env,
-          scope_badge: 'Active · In Scope',
-          rate_limit: 25,
-          max_threads: 4,
-          description: 'Newly registered authorized API target.',
-          allowed_domains: [url.replace(/^https?:\/\//, '').split('/')[0]],
-          excluded_paths: ['/internal/healthcheck/shutdown'],
-          authorized_testing: true,
-        });
-        window.ApiRift.showToast(`Registered ${name} in illustrative target list.`, 'success');
+        window.ApiRift.showToast('Backend not connected yet', 'info');
       });
     }
   }
@@ -183,10 +160,9 @@
     const sourceSel = document.getElementById('disc-filter-source');
     const tbody = document.getElementById('discovery-tbody');
     const emptyBox = document.getElementById('discovery-empty-filter');
-    if (!tbody) return;
 
     function selectEndpoint(epId) {
-      const ep = payload.endpoints.find((item) => item.id === epId);
+      const ep = (payload.endpoints || []).find((item) => item.id === epId);
       if (!ep) return;
       document.querySelectorAll('#discovery-tbody tr').forEach((tr) => {
         const match = tr.getAttribute('data-endpoint-id') === epId;
@@ -212,11 +188,12 @@
     }
 
     function applyFilters() {
+      if (!tbody) return;
       const m = methodSel?.value || '';
       const a = authSel?.value || '';
       const t = typeSel?.value || '';
       const s = sourceSel?.value || '';
-      const filtered = payload.endpoints.filter((ep) => {
+      const filtered = (payload.endpoints || []).filter((ep) => {
         if (m && ep.method !== m) return false;
         if (a && ep.auth !== a) return false;
         if (t && ep.type !== t) return false;
@@ -242,20 +219,19 @@
       sel?.addEventListener('change', applyFilters);
     });
 
-    tbody.addEventListener('click', (e) => {
+    tbody?.addEventListener('click', (e) => {
       const btn = e.target.closest('[data-inspect-ep]');
       if (btn) selectEndpoint(btn.getAttribute('data-inspect-ep'));
     });
 
     document.querySelectorAll('[data-discovery-source]').forEach((card) => {
       card.addEventListener('click', () => {
-        const src = card.getAttribute('data-discovery-source');
-        window.ApiRift.showToast(`Selected discovery source: ${src}`, 'info');
+        window.ApiRift.showToast('Backend not connected yet', 'info');
       });
     });
 
     document.getElementById('run-discovery-btn')?.addEventListener('click', () => {
-      window.ApiRift.startScanSimulation('API Discovery Sweep');
+      window.ApiRift.showToast('Backend not connected yet', 'info');
     });
 
     window.ApiRiftPages = window.ApiRiftPages || {};
@@ -336,8 +312,7 @@
     });
 
     document.getElementById('replay-request-btn')?.addEventListener('click', () => {
-      if (!activeReq) return;
-      window.ApiRift.showToast(`Replayed ${activeReq.method} ${activeReq.url} (${activeReq.status})`, 'info');
+      window.ApiRift.showToast('Backend not connected yet', 'info');
     });
   }
 
@@ -345,22 +320,13 @@
   function initAuthPage() {
     document.querySelectorAll('[data-replace-token]').forEach((btn) => {
       btn.addEventListener('click', () => {
-        const slot = btn.getAttribute('data-replace-token');
-        const raw = window.prompt('Paste replacement token (stored masked in UI preview):');
-        if (!raw || !raw.trim()) return;
-        const input = document.getElementById(`token-input-${slot}`);
-        const prefix = raw.trim().slice(0, 4);
-        if (input) input.value = `${prefix}••••`;
-        window.ApiRift.showToast(`Masked token updated for ${slot.toUpperCase()}.`, 'success');
+        window.ApiRift.showToast('Backend not connected yet', 'info');
       });
     });
 
     document.querySelectorAll('[data-test-auth]').forEach((btn) => {
       btn.addEventListener('click', () => {
-        const slot = btn.getAttribute('data-test-auth');
-        const label = document.querySelector(`[data-auth-validation-text="${slot}"]`);
-        if (label) label.textContent = 'Token Validation: Verified 200 OK (Mock)';
-        window.ApiRift.showToast(`Authentication context ${slot.toUpperCase()} verified.`, 'success');
+        window.ApiRift.showToast('Backend not connected yet', 'info');
       });
     });
   }
@@ -368,7 +334,6 @@
   // BOLA / IDOR Scanner Page
   function initBolaScanPage() {
     const startBtn = document.getElementById('start-bola-scan-btn');
-    const inlineProgress = document.getElementById('bola-progress-inline');
     const drawer = document.getElementById('bola-evidence-drawer');
     const backdrop = document.getElementById('bola-evidence-backdrop');
     const closeBtn = document.getElementById('close-bola-evidence-btn');
@@ -398,10 +363,7 @@
     });
 
     startBtn?.addEventListener('click', () => {
-      const ep = document.getElementById('bola-endpoint-select')?.value || 'BOLA / IDOR Matrix';
-      window.ApiRift.startScanSimulation(`BOLA Test (${ep})`, (state) => {
-        if (inlineProgress) inlineProgress.textContent = state.pct >= 100 ? 'Complete: 100%' : `Running: ${state.pct}%`;
-      });
+      window.ApiRift.showToast('Backend not connected yet', 'info');
     });
 
     // Actor filter toggle (User A / User B / Unauth)
@@ -424,30 +386,21 @@
   // API Fuzzer Page
   function initFuzzerPage() {
     const launchBtn = document.getElementById('launch-fuzz-btn');
-    const pctEl = document.getElementById('fuzz-progress-pct');
-    const barEl = document.getElementById('fuzz-progress-bar');
-    const completedEl = document.getElementById('fuzz-completed-count');
     if (!launchBtn) return;
 
     document.querySelectorAll('[data-fuzz-cat]').forEach((btn) => {
       btn.addEventListener('click', () => {
-        const cat = btn.getAttribute('data-fuzz-cat');
         document.querySelectorAll('[data-fuzz-cat]').forEach((b) => {
           b.className = 'p-3 rounded-md bg-surface-card border border-border-subtle hover:border-border-strong text-left transition-colors duration-state-change';
           b.querySelector('p:first-child').className = 'font-label text-label-lg text-on-surface';
         });
         btn.className = 'p-3 rounded-md bg-primary-container border border-primary text-left transition-colors duration-state-change';
         btn.querySelector('p:first-child').className = 'font-label text-label-lg text-on-primary-container';
-        window.ApiRift.showToast(`Fuzzer focus set to ${cat}`, 'info');
       });
     });
 
     launchBtn.addEventListener('click', () => {
-      window.ApiRift.startScanSimulation('Controlled API Fuzzer', (state) => {
-        if (pctEl) pctEl.textContent = `${state.pct}% Complete`;
-        if (barEl) barEl.style.width = `${state.pct}%`;
-        if (completedEl) completedEl.textContent = Math.round((1240 * state.pct) / 100).toLocaleString();
-      });
+      window.ApiRift.showToast('Backend not connected yet', 'info');
     });
   }
 
@@ -463,11 +416,10 @@
     const tbody = document.getElementById('findings-tbody');
     const emptyBox = document.getElementById('findings-empty-filter');
     const matchCount = document.getElementById('findings-match-count');
-    if (!tbody) return;
 
     function selectFinding(findingId) {
-      const f = payload.findings.find((item) => item.id === findingId);
-      if (!f) return;
+      const f = (payload.findings || []).find((item) => item.id === findingId);
+      if (!f || !tbody) return;
 
       tbody.querySelectorAll('tr').forEach((tr) => {
         const active = tr.getAttribute('data-finding-id') === findingId;
@@ -509,12 +461,13 @@
     }
 
     function applyFilters() {
+      if (!tbody) return;
       const t = typeSel?.value || '';
       const s = sevSel?.value || '';
       const st = statusSel?.value || '';
       const tg = targetSel?.value || '';
 
-      const filtered = payload.findings.filter((f) => {
+      const filtered = (payload.findings || []).filter((f) => {
         if (t && f.type !== t) return false;
         if (s && f.severity !== s) return false;
         if (st && f.status !== st) return false;
@@ -532,7 +485,7 @@
       if (filtered.length > 0) selectFinding(filtered[0].id);
     }
 
-    // Apply URL query parameters if navigated from Overview cards (?type=Other or ?id=VULN-1042)
+    // Apply URL query parameters if navigated from Overview cards (?type=Other or ?id=...)
     const params = new URLSearchParams(window.location.search);
     if (params.get('type') && typeSel) {
       typeSel.value = params.get('type');
@@ -543,7 +496,7 @@
     }
 
     [typeSel, sevSel, statusSel, targetSel].forEach((sel) => sel?.addEventListener('change', applyFilters));
-    tbody.addEventListener('click', (e) => {
+    tbody?.addEventListener('click', (e) => {
       const btn = e.target.closest('[data-select-finding]');
       if (btn) selectFinding(btn.getAttribute('data-select-finding'));
     });
@@ -570,7 +523,8 @@
     const htmlBtn = document.getElementById('export-html-btn');
     const jsonBtn = document.getElementById('export-json-btn');
     const exportBtns = [pdfBtn, htmlBtn, jsonBtn].filter(Boolean);
-    const expectedTargetId = payload.target_id || 'acme-v2';
+    const expectedTargetId = payload.target_id || '';
+    const hasReport = Boolean(payload.report_id);
 
     function setExportEnabled(enabled) {
       exportBtns.forEach((btn) => {
@@ -583,44 +537,46 @@
     }
 
     function syncReportTarget(targetValue) {
-      const matches = targetValue === expectedTargetId;
+      const matches = hasReport && Boolean(expectedTargetId) && targetValue === expectedTargetId;
       if (reportCard) reportCard.classList.toggle('hidden', !matches);
       if (emptyState) emptyState.classList.toggle('hidden', matches);
       setExportEnabled(matches);
     }
 
-    // Read-only hydration of severity badge and type from findings.json
-    window.ApiRift.loadJson('/static/data/findings.json')
-      .then((findingsData) => {
-        const list = Array.isArray(findingsData?.findings) ? findingsData.findings : [];
-        const byId = new Map(list.map((f) => [f.id, f]));
-        const sevStyles = {
-          CRITICAL: 'bg-critical-container text-on-critical-container',
-          HIGH: 'bg-warning-container text-on-warning-container',
-          MEDIUM: 'bg-primary-container text-on-primary-container',
-          LOW: 'bg-secondary-container text-on-secondary-container',
-        };
+    // Read-only hydration of severity badge and type from findings.json when a report exists
+    if (hasReport) {
+      window.ApiRift.loadJson('/static/data/findings.json')
+        .then((findingsData) => {
+          const list = Array.isArray(findingsData?.findings) ? findingsData.findings : [];
+          const byId = new Map(list.map((f) => [f.id, f]));
+          const sevStyles = {
+            CRITICAL: 'bg-critical-container text-on-critical-container',
+            HIGH: 'bg-warning-container text-on-warning-container',
+            MEDIUM: 'bg-primary-container text-on-primary-container',
+            LOW: 'bg-secondary-container text-on-secondary-container',
+          };
 
-        document.querySelectorAll('[data-report-finding]').forEach((item) => {
-          const id = item.getAttribute('data-report-finding');
-          const match = byId.get(id);
-          if (!match) return;
-          const sev = String(match.severity || 'LOW').toUpperCase();
-          const sevSlot = item.querySelector('[data-finding-severity]');
-          if (sevSlot) {
-            const cls = sevStyles[sev] || 'bg-surface-elevated text-on-surface-muted';
-            sevSlot.innerHTML = `<span class="inline-flex items-center px-2 py-0.5 rounded-sm font-label text-label-sm uppercase ${cls}">${window.ApiRift.escapeHtml(sev)}</span>`;
-          }
-          const typeSlot = item.querySelector('[data-finding-type]');
-          if (typeSlot) {
-            const isBolaIdor = match.type === 'BOLA' || match.type === 'IDOR';
-            typeSlot.textContent = isBolaIdor ? 'BOLA/IDOR' : 'Fuzzing';
-          }
-        });
-      })
-      .catch(() => {});
+          document.querySelectorAll('[data-report-finding]').forEach((item) => {
+            const id = item.getAttribute('data-report-finding');
+            const match = byId.get(id);
+            if (!match) return;
+            const sev = String(match.severity || 'LOW').toUpperCase();
+            const sevSlot = item.querySelector('[data-finding-severity]');
+            if (sevSlot) {
+              const cls = sevStyles[sev] || 'bg-surface-elevated text-on-surface-muted';
+              sevSlot.innerHTML = `<span class="inline-flex items-center px-2 py-0.5 rounded-sm font-label text-label-sm uppercase ${cls}">${window.ApiRift.escapeHtml(sev)}</span>`;
+            }
+            const typeSlot = item.querySelector('[data-finding-type]');
+            if (typeSlot) {
+              const isBolaIdor = match.type === 'BOLA' || match.type === 'IDOR';
+              typeSlot.textContent = isBolaIdor ? 'BOLA/IDOR' : 'Fuzzing';
+            }
+          });
+        })
+        .catch(() => {});
+    }
 
-    const initialTarget = targetSelect?.value || localStorage.getItem('apirift.selectedTarget') || expectedTargetId;
+    const initialTarget = targetSelect?.value || '';
     syncReportTarget(initialTarget);
 
     window.addEventListener('apirift:target-changed', (e) => {
@@ -654,18 +610,18 @@
 
     pdfBtn?.addEventListener('click', () => {
       if (pdfBtn.disabled) return;
-      window.ApiRift.showToast('Export is not connected yet', 'info');
+      window.ApiRift.showToast('Backend not connected yet', 'info');
     });
 
     document.getElementById('generate-report-btn')?.addEventListener('click', () => {
-      window.ApiRift.showToast('Report generation needs the backend', 'info');
+      window.ApiRift.showToast('Backend not connected yet', 'info');
     });
   }
 
   // Settings Page
   function initSettingsPage() {
     document.getElementById('save-settings-btn')?.addEventListener('click', () => {
-      window.ApiRift.showToast('Scanner & proxy settings saved (illustrative UI state).', 'success');
+      window.ApiRift.showToast('Backend not connected yet', 'info');
     });
   }
 

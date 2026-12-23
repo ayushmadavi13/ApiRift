@@ -81,6 +81,7 @@
 
     <!-- Endpoint Table -->
     <div data-state-panel="populated" class="overflow-x-auto">
+      {% if data.endpoints %}
       <table data-component-type="table" data-component-variant="table-selectable" class="w-full text-left border-collapse">
         <thead>
           <tr class="border-b border-border-subtle bg-surface-elevated">
@@ -107,41 +108,48 @@
           {% endfor %}
         </tbody>
       </table>
+      {% else %}
+        {{ empty_state(title='No data yet', description='Import an OpenAPI spec, connect OWASP ZAP, or run a discovery sweep.', icon='radar') }}
+      {% endif %}
     </div>
     <div id="discovery-empty-filter" class="hidden">{{ empty_state(title='No discovered endpoints match filters', description='Clear method or source filters to inspect all discovered API routes.', icon='radar', action_label='Reset Filters', action_onclick='window.ApiRiftPages.resetDiscoveryFilters()') }}</div>
     <div data-state-panel="loading" class="hidden">{{ loading_state(rows=5) }}</div>
-    <div data-state-panel="empty" class="hidden">{{ empty_state(title='No endpoints discovered yet', description='Import an OpenAPI spec, connect OWASP ZAP, or run a discovery sweep.', icon='radar') }}</div>
+    <div data-state-panel="empty" class="hidden">{{ empty_state(title='No data yet', description='Import an OpenAPI spec, connect OWASP ZAP, or run a discovery sweep.', icon='radar') }}</div>
     <div data-state-panel="error" class="hidden">{{ error_state(title='Discovery telemetry error', description='Unable to read discovered endpoints dataset.') }}</div>
   </div>
 
   <!-- Endpoint Details Side Panel -->
-  {% set first_ep = data.endpoints[0] %}
   <aside id="discovery-detail-panel" class="xl:col-span-4 bg-surface-card border border-border-subtle rounded-md p-5 flex flex-col gap-4" aria-label="Endpoint Details">
-    <header class="border-b border-border-subtle pb-3 flex items-center justify-between">
+    {% if data.endpoints %}
+      {% set first_ep = data.endpoints[0] %}
+      <header class="border-b border-border-subtle pb-3 flex items-center justify-between">
+        <div>
+          <span id="ep-detail-method" class="px-2 py-0.5 rounded-sm bg-secondary-container text-on-secondary-container font-mono text-mono-sm uppercase">{{ first_ep.method }}</span>
+          <h2 id="ep-detail-url" class="font-mono text-mono-md text-on-surface mt-2 break-all">{{ first_ep.url }}</h2>
+        </div>
+      </header>
+
       <div>
-        <span id="ep-detail-method" class="px-2 py-0.5 rounded-sm bg-secondary-container text-on-secondary-container font-mono text-mono-sm uppercase">{{ first_ep.method }}</span>
-        <h2 id="ep-detail-url" class="font-mono text-mono-md text-on-surface mt-2 break-all">{{ first_ep.url }}</h2>
+        <h3 class="font-label text-label-sm text-on-surface-muted uppercase mb-2">Request Headers</h3>
+        <pre id="ep-detail-headers" class="p-3 rounded bg-surface-input border border-border-subtle font-mono text-mono-sm text-on-surface overflow-x-auto">{{ first_ep.headers }}</pre>
       </div>
-    </header>
 
-    <div>
-      <h3 class="font-label text-label-sm text-on-surface-muted uppercase mb-2">Request Headers</h3>
-      <pre id="ep-detail-headers" class="p-3 rounded bg-surface-input border border-border-subtle font-mono text-mono-sm text-on-surface overflow-x-auto">{{ first_ep.headers }}</pre>
-    </div>
-
-    <div>
-      <h3 class="font-label text-label-sm text-on-surface-muted uppercase mb-2">Query &amp; Path Parameters</h3>
-      <div id="ep-detail-params" class="bg-surface-input border border-border-subtle rounded p-3 flex flex-col gap-2 font-mono text-mono-sm">
-        {% for p in first_ep.params %}
-        <div class="flex justify-between gap-2"><span class="text-secondary">{{ p.name }} ({{ p.in }})</span><span class="text-on-surface-muted">{{ p.schema }}</span></div>
-        {% endfor %}
+      <div>
+        <h3 class="font-label text-label-sm text-on-surface-muted uppercase mb-2">Query &amp; Path Parameters</h3>
+        <div id="ep-detail-params" class="bg-surface-input border border-border-subtle rounded p-3 flex flex-col gap-2 font-mono text-mono-sm">
+          {% for p in first_ep.params %}
+          <div class="flex justify-between gap-2"><span class="text-secondary">{{ p.name }} ({{ p.in }})</span><span class="text-on-surface-muted">{{ p.schema }}</span></div>
+          {% endfor %}
+        </div>
       </div>
-    </div>
 
-    <div>
-      <h3 class="font-label text-label-sm text-on-surface-muted uppercase mb-2">Sample Response (200 OK)</h3>
-      <pre id="ep-detail-response" class="p-3 rounded bg-surface-input border border-border-subtle font-mono text-mono-sm text-on-success-container overflow-x-auto">{{ first_ep.sample_response }}</pre>
-    </div>
+      <div>
+        <h3 class="font-label text-label-sm text-on-surface-muted uppercase mb-2">Sample Response (200 OK)</h3>
+        <pre id="ep-detail-response" class="p-3 rounded bg-surface-input border border-border-subtle font-mono text-mono-sm text-on-success-container overflow-x-auto">{{ first_ep.sample_response }}</pre>
+      </div>
+    {% else %}
+      {{ empty_state(title='No data yet', description='Select a discovered endpoint to inspect headers, parameters, and response samples.', icon='radar') }}
+    {% endif %}
   </aside>
 </section>
 

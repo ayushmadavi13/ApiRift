@@ -65,7 +65,7 @@
         <h2 class="font-headline text-headline-md text-on-surface">OWASP ZAP &amp; Alerting</h2>
         <p class="font-body text-body-sm text-on-surface-muted">Local proxy daemon coordinates and SOC webhook delivery.</p>
       </div>
-      {{ badge(data.proxy_integration.zap_status, tone='success') }}
+      {{ badge(data.proxy_integration.zap_status, tone='success' if 'Connected' in data.proxy_integration.zap_status else 'neutral') }}
     </header>
 
     <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -81,12 +81,12 @@
 
     <label class="flex flex-col gap-gutter-xs">
       <span class="font-label text-label-lg text-on-surface">ZAP API Key (Masked)</span>
-      <input type="text" value="{{ data.proxy_integration.zap_api_key_masked }}" readonly class="w-full px-3 py-2 rounded bg-surface-input border border-border-strong text-on-surface font-mono text-mono-sm">
+      <input type="text" value="{{ data.proxy_integration.zap_api_key_masked }}" placeholder="Not configured" readonly class="w-full px-3 py-2 rounded bg-surface-input border border-border-strong text-on-surface font-mono text-mono-sm placeholder:text-on-surface-subtle">
     </label>
 
     <label class="flex flex-col gap-gutter-xs">
       <span class="font-label text-label-lg text-on-surface">SOC Alert Webhook</span>
-      <input type="url" value="{{ data.notifications.webhook_destination }}" class="w-full px-3 py-2 rounded bg-surface-input border border-border-strong text-on-surface font-mono text-mono-sm">
+      <input type="url" value="{{ data.notifications.webhook_destination }}" placeholder="https://" class="w-full px-3 py-2 rounded bg-surface-input border border-border-strong text-on-surface font-mono text-mono-sm placeholder:text-on-surface-subtle">
     </label>
   </article>
 </section>

@@ -43,6 +43,7 @@
 <!-- Scan History Table -->
 <section class="bg-surface-card border border-border-subtle rounded-md overflow-hidden" data-state-region="scans-table">
   <div data-state-panel="populated" class="overflow-x-auto">
+    {% if data.scans %}
     <table data-component-type="table" data-component-variant="table-interactive" class="w-full text-left border-collapse">
       <thead>
         <tr class="border-b border-border-subtle bg-surface-elevated">
@@ -79,9 +80,12 @@
         {% endfor %}
       </tbody>
     </table>
+    {% else %}
+      {{ empty_state(title='No data yet', description='Completed and running scans will appear here once initiated.', icon='history') }}
+    {% endif %}
   </div>
   <div data-state-panel="loading" class="hidden">{{ loading_state(rows=4) }}</div>
-  <div data-state-panel="empty" class="hidden">{{ empty_state(title='No scan history available', description='Completed and running scans will appear here once initiated.', icon='history') }}</div>
+  <div data-state-panel="empty" class="hidden">{{ empty_state(title='No data yet', description='Completed and running scans will appear here once initiated.', icon='history') }}</div>
   <div data-state-panel="error" class="hidden">{{ error_state(title='Scan history error', description='Unable to load historical scan audit trail.') }}</div>
 </section>
 {% endblock %}

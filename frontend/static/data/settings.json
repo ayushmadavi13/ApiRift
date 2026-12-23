@@ -1,5 +1,5 @@
 {
-  "telemetry_label": "Illustrative Telemetry",
+  "telemetry_label": "",
   "scanner_defaults": {
     "default_rate_limit": 25,
     "max_concurrency": 8,
@@ -11,12 +11,12 @@
   "proxy_integration": {
     "zap_host": "127.0.0.1",
     "zap_port": 8080,
-    "zap_status": "Connected (Local Lab)",
-    "zap_api_key_masked": "zap_••••91a4"
+    "zap_status": "Not connected",
+    "zap_api_key_masked": ""
   },
   "notifications": {
     "alert_on_confirmed_critical": true,
     "alert_on_token_expiry": true,
-    "webhook_destination": "https://soc-alerts.acme-fintech.internal/hooks/apirift"
+    "webhook_destination": ""
   }
 }

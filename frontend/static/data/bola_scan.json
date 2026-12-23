@@ -1,97 +1,29 @@
 {
-  "telemetry_label": "Illustrative Telemetry",
-  "scope_notice": "Authorized scope only — Differential checks obey target allowlists and 40 req/s rate cap.",
-  "endpoints": [
-    "GET /api/v2/accounts/{accountId}/transfers",
-    "GET /api/v1/invoices/{invoiceId}/pdf",
-    "PUT /api/v2/users/{userId}/preferences",
-    "PATCH /api/v2/users/{userId}/profile"
-  ],
+  "telemetry_label": "",
+  "scope_notice": "Authorized scope only — Differential checks obey target allowlists and configured rate caps.",
+  "endpoints": [],
   "config": {
-    "selected_endpoint": "GET /api/v2/accounts/{accountId}/transfers",
-    "user_a": "alice.test@acme-fintech.internal",
-    "user_b": "bob.test@acme-fintech.internal",
-    "id_param": "accountId",
-    "known_resources": "acct_1001_a, acct_1002_b"
+    "selected_endpoint": "",
+    "user_a": "",
+    "user_b": "",
+    "id_param": "",
+    "known_resources": ""
   },
-  "ownership_mapping": [
-    {
-      "actor": "User A (alice.test)",
-      "owns": "Owns: acct_1001_a",
-      "tenant": "Tenant #1001",
-      "tone": "primary"
-    },
-    {
-      "actor": "User B (bob.test)",
-      "owns": "Owns: acct_1002_b",
-      "tenant": "Tenant #1002",
-      "tone": "secondary"
-    }
-  ],
+  "ownership_mapping": [],
   "summary": {
-    "confirmed": 1,
-    "restricted": 3,
-    "inconclusive": 1
+    "confirmed": 0,
+    "restricted": 0,
+    "inconclusive": 0
   },
-  "matrix": [
-    {
-      "id": "TC-01",
-      "test_case": "User A accessing User A resource",
-      "account": "User A",
-      "resource_owner": "User A (acct_1001_a)",
-      "signal": "200 OK · Baseline 1.4 KB",
-      "result": "Expected Allow",
-      "row_highlight": false
-    },
-    {
-      "id": "TC-02",
-      "test_case": "User B accessing User B resource",
-      "account": "User B",
-      "resource_owner": "User B (acct_1002_b)",
-      "signal": "200 OK · Baseline 1.6 KB",
-      "result": "Expected Allow",
-      "row_highlight": false
-    },
-    {
-      "id": "TC-03",
-      "test_case": "User A accessing User B resource",
-      "account": "User A",
-      "resource_owner": "User B (acct_1002_b)",
-      "signal": "200 OK · 98% schema match · IBAN leaked",
-      "result": "Confirmed BOLA",
-      "row_highlight": true
-    },
-    {
-      "id": "TC-04",
-      "test_case": "User B accessing User A resource",
-      "account": "User B",
-      "resource_owner": "User A (acct_1001_a)",
-      "signal": "200 OK · Empty array [] (ambiguous)",
-      "result": "Inconclusive",
-      "row_highlight": false
-    },
-    {
-      "id": "TC-05",
-      "test_case": "Unauthenticated access",
-      "account": "None",
-      "resource_owner": "User A (acct_1001_a)",
-      "signal": "401 Unauthorized · JWT missing",
-      "result": "Restricted",
-      "row_highlight": false
-    }
-  ],
+  "matrix": [],
   "evidence": {
-    "finding_id": "VULN-1042",
-    "title": "Confirmed BOLA (VULN-1042)",
-    "summary": "Request authenticated as User A (sub=1001) returned full transfer ledger belonging to User B (acct_1002_b) with sensitive IBAN and routing numbers.",
-    "baseline_request": "GET /api/v2/accounts/acct_1001_a/transfers HTTP/1.1\nAuthorization: Bearer eyJh••••",
-    "cross_tenant_request": "GET /api/v2/accounts/acct_1002_b/transfers HTTP/1.1\nAuthorization: Bearer eyJh••••",
-    "baseline_response": "{\n  \"accountId\": \"acct_1001_a\",\n  \"owner\": \"alice.test\",\n  \"iban\": \"US89••••1001\",\n  \"balance\": 14200.50\n}",
-    "cross_tenant_response": "{\n  \"accountId\": \"acct_1002_b\",\n  \"owner\": \"bob.test\",\n  \"iban\": \"US44••••1002\",\n  \"balance\": 89410.00\n}",
-    "diff_notes": [
-      "98% JSON structural key overlap against User A baseline",
-      "Cross-tenant PII/financial fields populated (owner, iban, balance)",
-      "Authorization header belongs to sub=1001 while resource belongs to sub=1002"
-    ]
+    "finding_id": "",
+    "title": "No evidence yet",
+    "summary": "",
+    "baseline_request": "",
+    "cross_tenant_request": "",
+    "baseline_response": "",
+    "cross_tenant_response": "",
+    "diff_notes": []
   }
 }

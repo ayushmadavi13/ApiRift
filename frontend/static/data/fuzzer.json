@@ -1,7 +1,7 @@
 {
-  "telemetry_label": "Illustrative Telemetry",
+  "telemetry_label": "",
   "scope_notice": "Authorized scope only — Rate-limited fuzzing capped at 25 req/s (Safe Mode).",
-  "rate_badge": "Authorized & Rate-Limited (25 req/s)",
+  "rate_badge": "Safe Mode (25 req/s)",
   "categories": [
     { "id": "object_id", "title": "Object Identifier", "sub": "UUID / Int fuzz", "active": true },
     { "id": "input_validation", "title": "Input Validation", "sub": "SQLi / JSON type", "active": false },
@@ -9,76 +9,13 @@
     { "id": "authentication", "title": "Authentication", "sub": "Alg=none / Expired", "active": false },
     { "id": "authorization", "title": "Authorization", "sub": "Role escalation", "active": false }
   ],
-  "endpoints": [
-    "POST /api/v2/transfers/initiate",
-    "GET /api/v2/accounts/{accountId}/transfers",
-    "PATCH /api/v2/users/{userId}/profile"
-  ],
-  "parameters": [
-    "amount (number)",
-    "source_account_id (string)",
-    "role (string)"
-  ],
+  "endpoints": [],
+  "parameters": [],
   "progress": {
-    "percent": 68,
-    "request_count": 1240,
-    "completed_tests": 843,
-    "anomalies": 7
+    "percent": 0,
+    "request_count": 0,
+    "completed_tests": 0,
+    "anomalies": 0
   },
-  "results": [
-    {
-      "payload": "amount=-500.00",
-      "category": "Boundary Value",
-      "status": "200 OK",
-      "status_tone": "success",
-      "latency": "58 ms",
-      "finding": "Negative Transfer Accepted",
-      "finding_tone": "critical"
-    },
-    {
-      "payload": "amount=999999999999",
-      "category": "Boundary Value",
-      "status": "500 Error",
-      "status_tone": "warning",
-      "latency": "312 ms",
-      "finding": "Unhandled Overflow",
-      "finding_tone": "warning"
-    },
-    {
-      "payload": "amount=\"100; DROP TABLE\"",
-      "category": "Input Validation",
-      "status": "400 Bad Request",
-      "status_tone": "neutral",
-      "latency": "14 ms",
-      "finding": "Validated",
-      "finding_tone": "success"
-    },
-    {
-      "payload": "source_account_id=acct_1002_b",
-      "category": "Object Identifier",
-      "status": "200 OK",
-      "status_tone": "success",
-      "latency": "44 ms",
-      "finding": "Cross-Tenant Account Read",
-      "finding_tone": "critical"
-    },
-    {
-      "payload": "role=org_admin",
-      "category": "Authorization",
-      "status": "200 OK",
-      "status_tone": "success",
-      "latency": "61 ms",
-      "finding": "Mass Assignment Escalation",
-      "finding_tone": "critical"
-    },
-    {
-      "payload": "alg=none (unsigned JWT)",
-      "category": "Authentication",
-      "status": "401 Unauthorized",
-      "status_tone": "neutral",
-      "latency": "9 ms",
-      "finding": "Rejected",
-      "finding_tone": "success"
-    }
-  ]
+  "results": []
 }

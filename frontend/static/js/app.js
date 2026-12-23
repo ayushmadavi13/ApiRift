@@ -80,26 +80,21 @@
 
     select.addEventListener('change', () => {
       localStorage.setItem(TARGET_KEY, select.value);
-      const label = select.options[select.selectedIndex]?.text || select.value;
-      showToast(`Active target switched to ${label}`, 'info');
-      window.dispatchEvent(new CustomEvent('apirift:target-changed', { detail: { value: select.value, label } }));
+      if (select.value) {
+        const label = select.options[select.selectedIndex]?.text || select.value;
+        showToast(`Active target switched to ${label}`, 'info');
+      }
+      window.dispatchEvent(new CustomEvent('apirift:target-changed', { detail: { value: select.value } }));
     });
   }
 
-  // Global Search Popover (mock search index)
+  // Global Search Popover
   function initGlobalSearch() {
     const input = document.getElementById('global-search-input');
     const box = document.getElementById('global-search-results');
     if (!input || !box) return;
 
-    const index = [
-      { id: 'VULN-1042', label: 'BOLA on Account Transfer History', sub: 'GET /api/v2/accounts/{accountId}/transfers', href: '/findings?id=VULN-1042', tag: 'CRITICAL' },
-      { id: 'VULN-1039', label: 'Mass Assignment on User Role Profile', sub: 'PATCH /api/v2/users/{userId}/profile', href: '/findings?id=VULN-1039', tag: 'HIGH' },
-      { id: 'VULN-1035', label: 'IDOR on Invoice PDF Download', sub: 'GET /api/v1/invoices/{invoiceId}/pdf', href: '/findings?id=VULN-1035', tag: 'HIGH' },
-      { id: 'CWE-639', label: 'BOLA / IDOR Authorization Matrix', sub: 'BOLA / IDOR Scanner · User A vs User B', href: '/scan/bola', tag: 'CWE' },
-      { id: 'SCN-408', label: 'NovaPay Auth Gateway Scan', sub: 'BOLA / IDOR Verification · Completed', href: '/scans', tag: 'SCAN' },
-      { id: 'DISC', label: 'POST /api/v2/transfers/initiate', sub: 'API Discovery · OpenAPI', href: '/discovery', tag: 'ENDPOINT' },
-    ];
+    const index = [];
 
     function render(query) {
       const q = query.trim().toLowerCase();
@@ -172,7 +167,7 @@
         count.classList.add('hidden');
         pop.classList.add('hidden');
         btn.setAttribute('aria-expanded', 'false');
-        showToast('All telemetry notifications marked read', 'success');
+        showToast('No unread notifications', 'info');
       });
     }
 
@@ -184,16 +179,9 @@
     });
   }
 
-  // Documentation modal & logout demo
+  // Documentation modal & profile menu
   function initModalsAndFooter() {
-    const openDocs = document.getElementById('open-docs-btn');
     const docsModal = document.getElementById('docs-modal');
-    if (openDocs && docsModal) {
-      openDocs.addEventListener('click', () => {
-        docsModal.classList.remove('hidden');
-        docsModal.classList.add('flex');
-      });
-    }
 
     document.querySelectorAll('[data-close-modal]').forEach((btn) => {
       btn.addEventListener('click', () => {
@@ -205,11 +193,9 @@
       });
     });
 
-    // Server-provided auth state drives top-bar controls and status dot
+    // Server-provided auth state drives top-bar controls
     const signInBtn = document.getElementById('topbar-signin-btn');
     const profileWrapper = document.getElementById('topbar-profile-wrapper');
-    const statusDot = document.getElementById('system-status-dot');
-    const statusLabel = document.getElementById('system-status-label');
     const loginModal = document.getElementById('login-modal');
     const loginStatusEl = document.getElementById('modal-login-status');
     const profileBtn = document.getElementById('topbar-avatar-btn');
@@ -236,14 +222,6 @@
       }
       if (profileWrapper) {
         profileWrapper.classList.toggle('hidden', !isSignedIn);
-      }
-      if (statusDot) {
-        statusDot.className = `inline-block w-2 h-2 rounded-full shrink-0 ${isSignedIn ? 'bg-success' : 'bg-on-surface-muted'}`;
-        statusDot.setAttribute('aria-label', isSignedIn ? 'System online' : 'System offline');
-      }
-      if (statusLabel) {
-        statusLabel.textContent = isSignedIn ? 'Online' : 'Offline';
-        statusLabel.className = `font-mono text-mono-sm ${isSignedIn ? 'text-on-success-container' : 'text-on-surface-muted'}`;
       }
     }
 
@@ -359,99 +337,35 @@
     });
   }
 
-  // Simulated Live Scan Progress Timer driving top-bar pill and optional page progress bars
-  let scanTimerId = null;
+  // Scan status indicator (no fake progress timer until backend connects)
   function getScanState() {
-    try {
-      const raw = sessionStorage.getItem(SCAN_KEY);
-      if (raw) return JSON.parse(raw);
-    } catch (_) {}
-    return { active: true, pct: 68, label: 'BOLA / IDOR Sweep' };
+    return { active: false, pct: 0, label: '' };
   }
 
-  function saveScanState(state) {
-    try {
-      sessionStorage.setItem(SCAN_KEY, JSON.stringify(state));
-    } catch (_) {}
-  }
-
-  function renderScanPill(state) {
+  function renderScanPill() {
     const pill = document.getElementById('live-scan-pill');
     const label = document.getElementById('live-scan-label');
     const dot = document.getElementById('live-scan-dot');
     if (!label) return;
 
-    if (!isSignedIn) {
-      if (pill) {
-        pill.className = 'hidden sm:flex items-center gap-gutter-sm px-3 py-1.5 rounded bg-surface-card border border-border-subtle hover:border-border-strong transition-colors duration-state-change';
-      }
-      label.textContent = 'No active scan';
-      label.className = 'font-mono text-mono-sm text-on-surface-muted tabular-nums';
-      if (dot) dot.className = 'w-2 h-2 rounded-full bg-on-surface-muted';
-      return;
-    }
-
     if (pill) {
-      pill.className = 'hidden sm:flex items-center gap-gutter-sm px-3 py-1.5 rounded bg-secondary-container border border-secondary/30 hover:border-secondary transition-colors duration-state-change';
+      pill.className = 'hidden sm:flex items-center gap-gutter-sm px-3 py-1.5 rounded bg-surface-card border border-border-subtle hover:border-border-strong transition-colors duration-state-change';
     }
-    label.className = 'font-mono text-mono-sm text-on-secondary-container tabular-nums';
-    if (state.pct >= 100) {
-      label.textContent = 'Scan Complete: 100%';
-      if (dot) dot.className = 'w-2 h-2 rounded-full bg-success';
-    } else if (state.active) {
-      label.textContent = `Scan Active: ${state.pct}%`;
-      if (dot) dot.className = 'w-2 h-2 rounded-full bg-secondary';
-    } else {
-      label.textContent = 'No active scan';
-      if (dot) dot.className = 'w-2 h-2 rounded-full bg-on-surface-muted';
-    }
+    label.textContent = 'No active scan';
+    label.className = 'font-mono text-mono-sm text-on-surface-muted tabular-nums';
+    if (dot) dot.className = 'w-2 h-2 rounded-full bg-on-surface-muted';
   }
 
-  function startScanSimulation(scanName = 'Authorization Scan', onTick = null) {
-    if (scanTimerId) {
-      clearInterval(scanTimerId);
-      scanTimerId = null;
-    }
-    if (!isSignedIn) {
-      renderScanPill({ active: false, pct: 0 });
-      showToast('System is Offline — sign in to run scans.', 'info');
-      return;
-    }
-    const state = { active: true, pct: 8, label: scanName };
-    saveScanState(state);
-    renderScanPill(state);
-    showToast(`${scanName} started.`, 'info');
-
-    scanTimerId = setInterval(() => {
-      if (!isSignedIn) {
-        clearInterval(scanTimerId);
-        scanTimerId = null;
-        renderScanPill({ active: false, pct: 0 });
-        return;
-      }
-      state.pct = Math.min(100, state.pct + Math.floor(Math.random() * 14 + 8));
-      saveScanState(state);
-      renderScanPill(state);
-      window.dispatchEvent(new CustomEvent('apirift:scan-progress', { detail: { ...state } }));
-      if (typeof onTick === 'function') onTick({ ...state });
-      if (state.pct >= 100) {
-        state.active = false;
-        saveScanState(state);
-        renderScanPill(state);
-        clearInterval(scanTimerId);
-        scanTimerId = null;
-        showToast(`${scanName} completed.`, 'success');
-      }
-    }, 650);
+  function startScanSimulation() {
+    renderScanPill();
+    showToast('Backend not connected yet', 'info');
   }
 
   function initScanPill() {
-    if (!isSignedIn && scanTimerId) {
-      clearInterval(scanTimerId);
-      scanTimerId = null;
-    }
-    const state = getScanState();
-    renderScanPill(state);
+    try {
+      sessionStorage.removeItem(SCAN_KEY);
+    } catch (_) {}
+    renderScanPill();
     const pill = document.getElementById('live-scan-pill');
     if (pill) {
       pill.addEventListener('click', () => {

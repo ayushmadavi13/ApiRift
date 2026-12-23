@@ -39,17 +39,25 @@
     <label class="flex flex-col gap-gutter-xs sm:col-span-2">
       <span class="font-label text-label-lg text-on-surface">Endpoint Selector</span>
       <select class="w-full px-3 py-2 rounded bg-surface-input border border-border-strong text-on-surface font-mono text-mono-sm">
-        {% for ep in data.endpoints %}
-        <option>{{ ep }}</option>
-        {% endfor %}
+        {% if data.endpoints %}
+          {% for ep in data.endpoints %}
+          <option>{{ ep }}</option>
+          {% endfor %}
+        {% else %}
+          <option value="">No endpoints yet</option>
+        {% endif %}
       </select>
     </label>
     <label class="flex flex-col gap-gutter-xs">
       <span class="font-label text-label-lg text-on-surface">Parameter Selector</span>
       <select class="w-full px-3 py-2 rounded bg-surface-input border border-border-strong text-on-surface font-mono text-mono-sm">
-        {% for p in data.parameters %}
-        <option>{{ p }}</option>
-        {% endfor %}
+        {% if data.parameters %}
+          {% for p in data.parameters %}
+          <option>{{ p }}</option>
+          {% endfor %}
+        {% else %}
+          <option value="">No parameters yet</option>
+        {% endif %}
       </select>
     </label>
     <label class="flex flex-col gap-gutter-xs">
@@ -64,7 +72,7 @@
       <span id="fuzz-progress-pct" class="font-mono text-mono-md text-secondary tabular-nums">{{ data.progress.percent }}% Complete</span>
     </div>
     <div class="w-full h-3 rounded-full bg-surface-input overflow-hidden">
-      <div id="fuzz-progress-bar" class="h-full bg-primary rounded-full scan-progress-active transition-all duration-state-change" style="width: {{ data.progress.percent }}%;"></div>
+      <div id="fuzz-progress-bar" class="h-full bg-primary rounded-full {{ 'scan-progress-active' if data.progress.percent > 0 else '' }} transition-all duration-state-change" style="width: {{ data.progress.percent }}%;"></div>
     </div>
     <div class="grid grid-cols-3 gap-4 pt-2">
       <div>
@@ -86,6 +94,7 @@
 <!-- Results Table -->
 <section class="bg-surface-card border border-border-subtle rounded-md overflow-hidden" data-state-region="fuzzer-results">
   <div data-state-panel="populated" class="overflow-x-auto">
+    {% if data.results %}
     <table data-component-type="table" data-component-variant="table-standard" class="w-full text-left border-collapse">
       <thead>
         <tr class="border-b border-border-subtle bg-surface-elevated">
@@ -116,9 +125,12 @@
         {% endfor %}
       </tbody>
     </table>
+    {% else %}
+      {{ empty_state(title='No data yet', description='Select an endpoint and parameter, then launch a controlled fuzz job.', icon='bolt') }}
+    {% endif %}
   </div>
   <div data-state-panel="loading" class="hidden">{{ loading_state(rows=5) }}</div>
-  <div data-state-panel="empty" class="hidden">{{ empty_state(title='No fuzzing payloads executed', description='Select an endpoint and parameter, then launch a controlled fuzz job.', icon='bolt') }}</div>
+  <div data-state-panel="empty" class="hidden">{{ empty_state(title='No data yet', description='Select an endpoint and parameter, then launch a controlled fuzz job.', icon='bolt') }}</div>
   <div data-state-panel="error" class="hidden">{{ error_state(title='Fuzzer telemetry error', description='Unable to read fuzzing results dataset.') }}</div>
 </section>
 {% endblock %}

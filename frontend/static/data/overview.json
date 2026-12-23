@@ -1,21 +1,21 @@
 {
-  "telemetry_label": "Illustrative Telemetry",
+  "telemetry_label": "",
   "stats": {
-    "total_endpoints": 412,
-    "discovered_delta": "+28 discovered",
-    "scanned_endpoints": 386,
-    "coverage_pct": 93.7,
-    "confirmed_vulns": 15,
-    "confirmed_breakdown": "3 Critical · 6 High",
-    "inconclusive_findings": 9,
-    "inconclusive_note": "Needs manual triage"
+    "total_endpoints": 0,
+    "discovered_delta": "No targets yet",
+    "scanned_endpoints": 0,
+    "coverage_pct": 0,
+    "confirmed_vulns": 0,
+    "confirmed_breakdown": "No findings yet",
+    "inconclusive_findings": 0,
+    "inconclusive_note": "0 pending triage"
   },
   "categories": [
     {
       "id": "bola",
       "label": "BOLA Findings",
-      "count": 7,
-      "subtitle": "3 Critical verified",
+      "count": 0,
+      "subtitle": "No findings yet",
       "badge": "OWASP API1",
       "tone": "critical",
       "href": "/scan/bola"
@@ -23,8 +23,8 @@
     {
       "id": "idor",
       "label": "IDOR Findings",
-      "count": 4,
-      "subtitle": "Sequential ID leak",
+      "count": 0,
+      "subtitle": "No findings yet",
       "badge": "CWE-639",
       "tone": "warning",
       "href": "/scan/bola"
@@ -32,100 +32,31 @@
     {
       "id": "other",
       "label": "Other API Issues",
-      "count": 4,
-      "subtitle": "Mass assignment & rate",
+      "count": 0,
+      "subtitle": "No findings yet",
       "badge": "API3 / API4",
       "tone": "primary",
       "href": "/findings?type=Other"
     }
   ],
   "severity_distribution": {
-    "total": 15,
-    "posture_score": 78,
-    "posture_label": "Moderate Risk",
-    "items": [
-      { "label": "Critical", "count": 3, "pct": 20, "bar_class": "bg-critical", "text_class": "text-critical-text" },
-      { "label": "High", "count": 6, "pct": 40, "bar_class": "bg-warning", "text_class": "text-on-warning-container" },
-      { "label": "Medium", "count": 4, "pct": 27, "bar_class": "bg-primary", "text_class": "text-primary-text" },
-      { "label": "Low", "count": 2, "pct": 13, "bar_class": "bg-secondary", "text_class": "text-on-secondary-container" }
-    ]
+    "total": 0,
+    "posture_score": 0,
+    "posture_label": "No Data",
+    "items": []
   },
   "scan_activity": {
-    "total_requests": "14,820 reqs",
-    "rate_limit_cap": "40 req/sec",
+    "total_requests": "0 reqs",
+    "rate_limit_cap": "25 req/sec",
     "waf_blocks": "0 WAF blocks",
-    "days": [
-      { "day": "Mon", "pct": 45, "reqs": 1620, "highlight": false },
-      { "day": "Tue", "pct": 62, "reqs": 2110, "highlight": false },
-      { "day": "Wed", "pct": 85, "reqs": 2840, "highlight": true },
-      { "day": "Thu", "pct": 54, "reqs": 1840, "highlight": false },
-      { "day": "Fri", "pct": 92, "reqs": 3080, "highlight": true },
-      { "day": "Sat", "pct": 38, "reqs": 1190, "highlight": false },
-      { "day": "Sun", "pct": 76, "reqs": 2140, "highlight": false }
-    ]
+    "days": []
   },
   "discovery_sources": [
-    { "name": "OpenAPI / Swagger", "count": 196 },
-    { "name": "OWASP ZAP Proxy", "count": 114 },
-    { "name": "JS Bundle Extraction", "count": 64 },
-    { "name": "cURL & Manual", "count": 38 }
+    { "name": "OpenAPI / Swagger", "count": 0 },
+    { "name": "OWASP ZAP Proxy", "count": 0 },
+    { "name": "JS Bundle Extraction", "count": 0 },
+    { "name": "cURL & Manual", "count": 0 }
   ],
-  "recent_scans": [
-    {
-      "id": "SCN-409",
-      "target": "Acme FinTech API v2",
-      "scan_type": "BOLA / IDOR",
-      "start_time": "10:42 UTC",
-      "status": "Running",
-      "findings": 5,
-      "action_label": "Monitor",
-      "action_href": "/scan/bola"
-    },
-    {
-      "id": "SCN-408",
-      "target": "NovaPay Auth Gateway",
-      "scan_type": "IDOR & Auth Matrix",
-      "start_time": "08:15 UTC",
-      "status": "Completed",
-      "findings": 4,
-      "action_label": "Report",
-      "action_href": "/reports"
-    },
-    {
-      "id": "SCN-407",
-      "target": "Partner Billing Portal",
-      "scan_type": "API Fuzzer",
-      "start_time": "Yesterday",
-      "status": "Completed",
-      "findings": 6,
-      "action_label": "Report",
-      "action_href": "/reports"
-    }
-  ],
-  "latest_findings": [
-    {
-      "id": "VULN-1042",
-      "severity": "CRITICAL",
-      "title": "BOLA on Account Transfer History",
-      "method": "GET",
-      "endpoint": "/api/v2/accounts/{accountId}/transfers",
-      "confidence": "Confirmed"
-    },
-    {
-      "id": "VULN-1039",
-      "severity": "HIGH",
-      "title": "Mass Assignment on User Role Profile",
-      "method": "PATCH",
-      "endpoint": "/api/v2/users/{userId}/profile",
-      "confidence": "Confirmed"
-    },
-    {
-      "id": "VULN-1035",
-      "severity": "HIGH",
-      "title": "IDOR on Invoice PDF Download",
-      "method": "GET",
-      "endpoint": "/api/v1/invoices/{invoiceId}/pdf",
-      "confidence": "Inconclusive"
-    }
-  ]
+  "recent_scans": [],
+  "latest_findings": []
 }

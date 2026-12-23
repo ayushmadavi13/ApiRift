@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "partials/components.html" import badge %}
+{% from "partials/components.html" import badge, empty_state %}
 
 {% block title %}Authentication Manager{% endblock %}
 
@@ -17,6 +17,7 @@
 </div>
 
 <!-- Two Separate Account Cards: USER A & USER B -->
+{% if data.accounts %}
 <section class="grid grid-cols-1 lg:grid-cols-2 gap-6">
   {% for acct in data.accounts %}
   <article class="bg-surface-card border border-border-subtle rounded-md p-6 flex flex-col gap-5" data-auth-card="{{ acct.id }}">
@@ -76,6 +77,11 @@
   </article>
   {% endfor %}
 </section>
+{% else %}
+<section class="bg-surface-card border border-border-subtle rounded-md p-6">
+  {{ empty_state(title='No data yet', description='Configure User A and User B test credentials once backend storage is connected.', icon='key') }}
+</section>
+{% endif %}
 
 <!-- Secure Credential Storage Info Banner -->
 <section class="bg-surface-card border border-border-subtle rounded-md p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
