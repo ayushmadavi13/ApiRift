@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+{% from "partials/components.html" import badge %}
+
+{% block title %}Authentication Manager{% endblock %}
+
+{% block content %}
+<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+  <div>
+    <div class="flex flex-wrap items-center gap-3">
+      <h1 class="font-headline text-headline-lg text-on-surface">Authentication Manager</h1>
+    </div>
+    <p class="font-body text-body-md text-on-surface-muted mt-1">Configure dual-account identities (User A &amp; User B) for automated cross-tenant BOLA &amp; IDOR verification.</p>
+  </div>
+  <div class="flex items-center gap-2 px-3 py-2 rounded bg-surface-card border border-border-subtle shrink-0">
+    <span class="material-symbols-outlined text-[18px] text-on-success-container" aria-hidden="true">encrypted</span>
+    <span class="font-body text-body-sm text-on-surface-muted">{{ data.vault_encryption }}</span>
+  </div>
+</div>
+
+<!-- Two Separate Account Cards: USER A & USER B -->
+<section class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+  {% for acct in data.accounts %}
+  <article class="bg-surface-card border border-border-subtle rounded-md p-6 flex flex-col gap-5" data-auth-card="{{ acct.id }}">
+    <header class="flex items-center justify-between border-b border-border-subtle pb-4 gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-10 h-10 rounded {{ 'bg-primary-container border border-primary/40 text-on-primary-container' if acct.slot == 'A' else 'bg-secondary-container border border-secondary/40 text-on-secondary-container' }} flex items-center justify-center font-headline text-headline-md shrink-0">{{ acct.slot }}</div>
+        <div class="min-w-0">
+          <h2 class="font-headline text-headline-md text-on-surface truncate">{{ acct.title }}</h2>
+          <p class="font-body text-body-sm text-on-surface-muted truncate">{{ acct.subtitle }}</p>
+        </div>
+      </div>
+      {{ badge(acct.status, tone=acct.status_tone, extra_class='shrink-0') }}
+    </header>
+
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      <label class="flex flex-col gap-gutter-xs">
+        <span class="font-label text-label-lg text-on-surface">Account Name</span>
+        <input type="text" value="{{ acct.account_name }}" class="w-full px-3 py-2 rounded bg-surface-input border border-border-strong text-on-surface font-body text-body-sm">
+      </label>
+      <label class="flex flex-col gap-gutter-xs">
+        <span class="font-label text-label-lg text-on-surface">Authentication Type</span>
+        <select class="w-full px-3 py-2 rounded bg-surface-input border border-border-strong text-on-surface font-body text-body-sm">
+          <option selected>{{ acct.auth_type }}</option>
+          <option>Bearer JWT Only</option>
+          <option>API Key Header</option>
+        </select>
+      </label>
+    </div>
+
+    <div class="flex flex-col gap-gutter-xs">
+      <div class="flex items-center justify-between">
+        <span class="font-label text-label-lg text-on-surface">Bearer Token (Masked)</span>
+        <button type="button" data-replace-token="{{ acct.id }}" class="font-label text-label-sm text-primary-text hover:underline">Replace Token</button>
+      </div>
+      <input id="token-input-{{ acct.id }}" type="text" value="{{ acct.bearer_token_masked }}" readonly aria-label="{{ acct.title }} masked bearer token" class="w-full px-3 py-2 rounded bg-surface-input border border-border-strong text-on-surface font-mono text-mono-sm">
+    </div>
+
+    <div class="flex flex-col gap-gutter-xs">
+      <span class="font-label text-label-lg text-on-surface">Session Cookie (Masked)</span>
+      <input id="cookie-input-{{ acct.id }}" type="text" value="{{ acct.session_cookie_masked }}" readonly aria-label="{{ acct.title }} masked session cookie" class="w-full px-3 py-2 rounded bg-surface-input border border-border-strong text-on-surface font-mono text-mono-sm">
+    </div>
+
+    <div class="p-3 rounded bg-surface-elevated border border-border-subtle flex items-center justify-between text-body-sm gap-2">
+      <div class="flex items-center gap-2 min-w-0">
+        <span class="material-symbols-outlined text-[18px] {{ 'text-on-success-container' if acct.validation_tone == 'success' else 'text-warning' }}" aria-hidden="true">{{ acct.validation_icon }}</span>
+        <span class="text-on-surface truncate" data-auth-validation-text="{{ acct.id }}">{{ acct.validation_text }}</span>
+      </div>
+      <span class="font-mono text-mono-sm {{ 'text-on-surface-muted' if acct.validation_tone == 'success' else 'text-on-warning-container' }} tabular-nums shrink-0">{{ acct.expires_in }}</span>
+    </div>
+
+    <footer class="pt-2 flex items-center justify-end gap-3">
+      {% if acct.allow_replace_button %}
+      <button type="button" data-replace-token="{{ acct.id }}" class="px-4 py-2 rounded bg-surface-elevated border border-border-strong text-on-surface font-label text-label-lg hover:bg-surface-input transition-colors duration-state-change">Replace Token</button>
+      {% endif %}
+      <button type="button" data-test-auth="{{ acct.id }}" class="px-4 py-2 rounded bg-primary text-on-primary font-label text-label-lg hover:opacity-90 transition-opacity duration-state-change">Test Authentication</button>
+    </footer>
+  </article>
+  {% endfor %}
+</section>
+
+<!-- Secure Credential Storage Info Banner -->
+<section class="bg-surface-card border border-border-subtle rounded-md p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+  <div class="flex items-start gap-3">
+    <span class="material-symbols-outlined text-[22px] text-secondary mt-0.5" aria-hidden="true">lock</span>
+    <div>
+      <h3 class="font-title text-title-md text-on-surface">Zero-Plaintext Credential Vault</h3>
+      <p class="font-body text-body-sm text-on-surface-muted mt-0.5">All Bearer tokens and session cookies are masked in the UI, encrypted at rest with tenant-isolated keys, and automatically scrubbed from exported reports.</p>
+    </div>
+  </div>
+  <span class="font-mono text-mono-sm text-on-secondary-container shrink-0">Vault Policy: {{ data.vault_policy }}</span>
+</section>
+{% endblock %}

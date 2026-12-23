@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}Security Overview{% endblock %} — ApiRift Next-Gen Pentest Suite</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'surface-base': '#0B1120',
+        'surface-sidebar': '#111827',
+        'surface-card': '#172033',
+        'surface-elevated': '#1E293B',
+        'surface-input': '#0F172A',
+        'on-surface': '#F8FAFC',
+        'on-surface-muted': '#94A3B8',
+        'on-surface-subtle': '#8B90A4',
+        'primary-text': '#81AAFF',
+        'critical-text': '#FF8982',
+        'border-subtle': '#263248',
+        'border-strong': '#334155',
+        'primary': '#3B82F6',
+        'on-primary': '#0B1120',
+        'primary-container': '#002E6A',
+        'on-primary-container': '#D8E2FF',
+        'secondary': '#06B6D4',
+        'on-secondary': '#001F26',
+        'secondary-container': '#003640',
+        'on-secondary-container': '#ACEDFF',
+        'success': '#22C55E',
+        'on-success': '#002109',
+        'success-container': '#003915',
+        'on-success-container': '#6BFF8F',
+        'warning': '#F59E0B',
+        'on-warning': '#2A1700',
+        'warning-container': '#472A00',
+        'on-warning-container': '#FFDDB8',
+        'critical': '#EF4444',
+        'on-critical': '#0B1120',
+        'critical-container': '#410004',
+        'on-critical-container': '#FFDAD7',
+        'error': '#EF4444',
+        'on-error': '#0B1120',
+        'outline': '#334155',
+        'outline-variant': '#263248',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'section': '32px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Red Hat Display"', 'sans-serif'],
+        'headline': ['"Red Hat Display"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '32px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-md': ['18px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['13px', { lineHeight: '18px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-sm': ['11px', { lineHeight: '16px', letterSpacing: '0.4px', fontWeight: '600' }],
+        'mono-md': ['13px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'surface-enter': '200ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Red+Hat+Display:wght@600;700&family=Source+Code+Pro:wght@400;500;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  {% block head_extra %}{% endblock %}
+</head>
+<body class="bg-surface-base text-on-surface font-body antialiased">
+  {% set nav_items = [
+    {'endpoint': 'dashboard.overview', 'url': url_for('dashboard.overview'), 'icon': 'dashboard', 'label': 'Overview'},
+    {'endpoint': 'dashboard.targets', 'url': url_for('dashboard.targets'), 'icon': 'dns', 'label': 'Target Management'},
+    {'endpoint': 'dashboard.discovery', 'url': url_for('dashboard.discovery'), 'icon': 'radar', 'label': 'API Discovery'},
+    {'endpoint': 'dashboard.history', 'url': url_for('dashboard.history'), 'icon': 'http', 'label': 'Request History'},
+    {'endpoint': 'auth.auth_manager', 'url': url_for('auth.auth_manager'), 'icon': 'key', 'label': 'Authentication Manager'},
+    {'endpoint': 'scan.bola_scanner', 'url': url_for('scan.bola_scanner'), 'icon': 'verified_user', 'label': 'BOLA / IDOR Scanner'},
+    {'endpoint': 'scan.api_fuzzer', 'url': url_for('scan.api_fuzzer'), 'icon': 'bolt', 'label': 'API Fuzzer'},
+    {'endpoint': 'findings.vulnerability_findings', 'url': url_for('findings.vulnerability_findings'), 'icon': 'bug_report', 'label': 'Vulnerability Findings', 'badge': findings_count|default(15)},
+    {'endpoint': 'dashboard.reports', 'url': url_for('dashboard.reports'), 'icon': 'description', 'label': 'Reports'},
+    {'endpoint': 'dashboard.scan_history', 'url': url_for('dashboard.scan_history'), 'icon': 'history', 'label': 'Scan History'},
+    {'endpoint': 'dashboard.settings', 'url': url_for('dashboard.settings'), 'icon': 'settings', 'label': 'Settings'}
+  ] %}
+
+  <div class="h-screen overflow-hidden flex bg-surface-base">
+    <!-- Mobile Drawer Backdrop -->
+    <div id="sidebar-backdrop" class="fixed inset-0 bg-surface-base/80 z-30 hidden lg:hidden" aria-hidden="true"></div>
+
+    <!-- Persistent Left Sidebar (256px desktop, drawer <1024px) -->
+    <aside id="app-sidebar" aria-label="Sidebar" class="fixed lg:static inset-y-0 left-0 z-40 w-64 shrink-0 bg-surface-sidebar border-r border-border-subtle h-screen flex flex-col transform -translate-x-full lg:translate-x-0 transition-transform duration-surface-enter ease-surface-enter">
+      <!-- Brand Header -->
+      <div class="px-5 py-4 border-b border-border-subtle flex items-center justify-between gap-gutter-md shrink-0">
+        <a href="{{ url_for('dashboard.overview') }}" class="flex items-center gap-gutter-md min-w-0">
+          <div class="w-9 h-9 rounded bg-primary-container border border-primary/40 flex items-center justify-center shrink-0">
+            <span class="material-symbols-outlined text-[20px] text-primary-text" aria-hidden="true">security</span>
+          </div>
+          <div class="min-w-0">
+            <p class="font-headline text-label-lg text-on-surface tracking-tight truncate">NEXT-GEN PENTEST</p>
+            <p class="font-body text-label-sm text-on-surface-muted truncate">Discover. Test. Verify. Secure.</p>
+          </div>
+        </a>
+        <button type="button" id="close-sidebar-btn" aria-label="Close navigation" class="lg:hidden p-1.5 rounded text-on-surface-muted hover:text-on-surface hover:bg-surface-elevated">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">close</span>
+        </button>
+      </div>
+
+      <!-- Scrollable Sidebar Body (Nav + System Info) -->
+      <div class="flex-1 min-h-0 overflow-y-auto soc-scroll px-3 py-4 flex flex-col gap-4">
+        <!-- Primary Navigation -->
+        <nav aria-label="Primary Navigation" class="flex flex-col gap-gutter-xs">
+          {% for item in nav_items %}
+            {% set is_active = (request.endpoint == item.endpoint) %}
+            <a href="{{ item.url }}"
+               {% if is_active %}aria-current="page"{% endif %}
+               class="flex items-center justify-between px-3 py-2 rounded transition-colors duration-state-change {{ 'bg-primary-container text-on-primary-container font-label text-label-lg' if is_active else 'text-on-surface-muted hover:text-on-surface hover:bg-surface-elevated font-body text-body-sm' }}">
+              <span class="flex items-center gap-gutter-md min-w-0">
+                <span class="material-symbols-outlined text-[18px] shrink-0" aria-hidden="true">{{ item.icon }}</span>
+                <span class="truncate">{{ item.label }}</span>
+              </span>
+              {% if item.badge is defined %}
+                <span id="sidebar-findings-badge" class="px-2 py-0.5 rounded-full bg-critical-container text-on-critical-container font-label text-label-sm tabular-nums shrink-0">{{ item.badge }}</span>
+              {% endif %}
+            </a>
+          {% endfor %}
+        </nav>
+
+        <!-- System Telemetry & Documentation -->
+        <section aria-label="System Status and Documentation" class="pt-3 border-t border-border-subtle flex flex-col gap-3">
+          <div class="px-3 py-2 rounded bg-surface-card border border-border-subtle flex items-center justify-between">
+            <span class="flex items-center gap-gutter-sm font-body text-body-sm text-on-surface">
+              <span id="system-status-dot" data-component-id="badge-dot" data-component-type="badge" data-component-variant="dot" role="status" aria-label="System offline" class="inline-block w-2 h-2 rounded-full bg-on-surface-muted"></span>
+              <span>System Status</span>
+            </span>
+            <span id="system-status-label" class="font-mono text-mono-sm text-on-surface-muted">Offline</span>
+          </div>
+
+          <div class="px-3 py-2 rounded bg-surface-card border border-border-subtle flex items-center justify-between text-body-sm">
+            <span class="text-on-surface-muted">Scope Guard</span>
+            <span class="font-mono text-mono-sm text-secondary">Strict</span>
+          </div>
+
+          <button type="button" id="open-docs-btn" class="w-full flex items-center gap-gutter-sm px-3 py-1.5 rounded text-on-surface-muted hover:text-on-surface hover:bg-surface-elevated font-body text-body-sm text-left transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">menu_book</span>
+            <span>Documentation</span>
+          </button>
+        </section>
+      </div>
+    </aside>
+
+    <!-- Main Workspace (Independent Scrollbar) -->
+    <div class="flex-1 min-w-0 flex flex-col h-screen overflow-y-auto soc-scroll">
+      <!-- Sticky 64px Top Bar -->
+      <header class="h-16 shrink-0 bg-surface-sidebar border-b border-border-subtle px-4 sm:px-6 flex items-center justify-between gap-4 sticky top-0 z-20">
+        <div class="flex items-center gap-3 flex-1 min-w-0">
+          <button type="button" id="open-sidebar-btn" aria-label="Toggle navigation" aria-controls="app-sidebar" aria-expanded="false" class="lg:hidden p-2 rounded bg-surface-card border border-border-subtle text-on-surface hover:border-border-strong">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">menu</span>
+          </button>
+          <div class="relative flex items-center w-full max-w-md">
+            <span class="material-symbols-outlined text-[18px] text-on-surface-subtle absolute left-3 pointer-events-none" aria-hidden="true">search</span>
+            <input id="global-search-input" type="search" autocomplete="off" placeholder="Search endpoints, CVEs, or finding IDs..." aria-label="Global search" class="w-full pl-9 pr-3 py-1.5 rounded bg-surface-input border border-border-strong text-on-surface font-body text-body-sm placeholder:text-on-surface-subtle focus:border-primary focus:ring-1 focus:ring-primary">
+            <div id="global-search-results" class="hidden absolute top-full left-0 right-0 mt-1.5 bg-surface-elevated border border-border-strong rounded-md overflow-hidden z-30" role="listbox" aria-label="Search suggestions"></div>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-3 shrink-0">
+          <div class="hidden md:flex items-center gap-gutter-sm px-3 py-1.5 rounded bg-surface-card border border-border-subtle">
+            <span class="material-symbols-outlined text-[16px] text-secondary" aria-hidden="true">folder_managed</span>
+            <select id="global-target-select" aria-label="Current target" class="bg-transparent border-0 p-0 pr-6 text-on-surface font-body text-body-sm focus:ring-0">
+              <option value="acme-v2" class="bg-surface-sidebar">Acme FinTech API v2 (Staging)</option>
+              <option value="novapay-auth" class="bg-surface-sidebar">NovaPay Auth Gateway (Prod)</option>
+              <option value="partner-billing" class="bg-surface-sidebar">Partner Billing Portal (Dev)</option>
+            </select>
+          </div>
+
+          <button type="button" id="live-scan-pill" aria-label="Live scan progress" class="hidden sm:flex items-center gap-gutter-sm px-3 py-1.5 rounded bg-secondary-container border border-secondary/30 hover:border-secondary transition-colors duration-state-change">
+            <span id="live-scan-dot" class="w-2 h-2 rounded-full bg-secondary"></span>
+            <span id="live-scan-label" class="font-mono text-mono-sm text-on-secondary-container tabular-nums">Scan Active: 68%</span>
+          </button>
+
+          <div class="relative">
+            <button id="notifications-btn" data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Notifications" aria-expanded="false" class="relative inline-flex items-center justify-center w-9 h-9 rounded bg-surface-card border border-border-subtle text-on-surface-muted hover:text-on-surface hover:border-border-strong transition-colors duration-state-change">
+              <span class="material-symbols-outlined text-[20px]" aria-hidden="true">notifications</span>
+              <span id="notifications-count" class="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-critical text-on-critical font-label text-label-sm flex items-center justify-center tabular-nums">3</span>
+            </button>
+            <div id="notifications-popover" class="hidden absolute right-0 mt-2 w-80 bg-surface-elevated border border-border-strong rounded-md overflow-hidden z-30" role="region" aria-label="Notifications">
+              <div class="px-4 py-2.5 border-b border-border-subtle flex items-center justify-between">
+                <span class="font-label text-label-lg text-on-surface">Security Telemetry</span>
+                <button type="button" id="clear-notifications-btn" class="font-label text-label-sm text-primary-text hover:underline">Mark read</button>
+              </div>
+              <div class="divide-y divide-border-subtle text-body-sm">
+                <a href="{{ url_for('findings.vulnerability_findings') }}" class="block px-4 py-3 hover:bg-surface-card">
+                  <p class="font-label text-label-sm text-critical-text">CRITICAL · VULN-1042</p>
+                  <p class="text-on-surface mt-0.5">Confirmed BOLA on <span class="font-mono text-mono-sm">/accounts/{accountId}/transfers</span></p>
+                </a>
+                <a href="{{ url_for('auth.auth_manager') }}" class="block px-4 py-3 hover:bg-surface-card">
+                  <p class="font-label text-label-sm text-on-warning-container">SESSION EXPIRING</p>
+                  <p class="text-on-surface-muted mt-0.5">User B token expires in 4m on Acme FinTech API v2.</p>
+                </a>
+                <a href="{{ url_for('scan.api_fuzzer') }}" class="block px-4 py-3 hover:bg-surface-card">
+                  <p class="font-label text-label-sm text-on-secondary-container">FUZZER ANOMALY</p>
+                  <p class="text-on-surface-muted mt-0.5">Boundary mutation <span class="font-mono text-mono-sm">amount=-500.00</span> returned 200 OK.</p>
+                </a>
+              </div>
+            </div>
+          </div>
+
+          <button type="button" id="topbar-signin-btn" class="inline-flex items-center gap-gutter-xs px-3.5 py-1.5 rounded bg-primary text-on-primary font-label text-label-lg hover:opacity-90 transition-opacity duration-state-change">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">login</span>
+            <span>Sign In</span>
+          </button>
+
+          <div id="topbar-profile-wrapper" class="relative hidden">
+            <button type="button" id="topbar-avatar-btn" aria-label="Profile menu" aria-haspopup="menu" aria-expanded="false" aria-controls="profile-dropdown-menu" class="w-9 h-9 rounded-full bg-primary-container border border-primary/40 flex items-center justify-center hover:border-primary transition-colors duration-state-change" title="Profile &amp; account menu">
+              <span id="topbar-user-initials" class="font-label text-label-lg text-on-primary-container">SI</span>
+            </button>
+            <div id="profile-dropdown-menu" class="hidden absolute right-0 mt-2 w-64 max-w-[calc(100vw-2rem)] bg-surface-elevated border border-border-strong rounded-md overflow-hidden z-30" role="menu" aria-label="Profile menu">
+              <div class="px-4 py-3 border-b border-border-subtle">
+                <p id="profile-menu-name" class="font-label text-label-lg text-on-surface truncate">Operator</p>
+                <p id="profile-menu-email" class="font-body text-body-sm text-on-surface-muted truncate">operator@apirift.internal</p>
+              </div>
+              <div class="py-1 flex flex-col">
+                <button type="button" id="profile-menu-view-btn" role="menuitem" class="w-full px-4 py-2 text-left flex items-center gap-gutter-md font-body text-body-sm text-on-surface hover:bg-surface-card transition-colors duration-state-change">
+                  <span class="material-symbols-outlined text-[18px] text-on-surface-muted" aria-hidden="true">person</span>
+                  <span>My Profile</span>
+                </button>
+                <a href="{{ url_for('dashboard.settings') }}" role="menuitem" class="w-full px-4 py-2 flex items-center gap-gutter-md font-body text-body-sm text-on-surface hover:bg-surface-card transition-colors duration-state-change">
+                  <span class="material-symbols-outlined text-[18px] text-on-surface-muted" aria-hidden="true">settings</span>
+                  <span>Settings</span>
+                </a>
+                <button type="button" id="profile-menu-help-btn" role="menuitem" class="w-full px-4 py-2 text-left flex items-center gap-gutter-md font-body text-body-sm text-on-surface hover:bg-surface-card transition-colors duration-state-change">
+                  <span class="material-symbols-outlined text-[18px] text-on-surface-muted" aria-hidden="true">help</span>
+                  <span>Help</span>
+                </button>
+              </div>
+              <div class="border-t border-border-subtle py-1">
+                <button type="button" id="profile-menu-logout-btn" role="menuitem" class="w-full px-4 py-2 text-left flex items-center gap-gutter-md font-body text-body-sm text-critical-text hover:bg-surface-card transition-colors duration-state-change">
+                  <span class="material-symbols-outlined text-[18px]" aria-hidden="true">logout</span>
+                  <span>Logout</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <!-- Main Content -->
+      <main class="flex-1 p-6 max-w-[1600px] w-full mx-auto flex flex-col gap-6">
+        {% block content %}{% endblock %}
+      </main>
+    </div>
+  </div>
+
+  <!-- Documentation Modal -->
+  <div id="docs-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-surface-base/80 p-4" role="dialog" aria-modal="true" aria-labelledby="docs-modal-title">
+    <div class="w-full max-w-xl bg-surface-card border border-border-strong rounded-md overflow-hidden">
+      <div class="px-5 py-4 bg-surface-elevated border-b border-border-subtle flex items-center justify-between">
+        <h2 id="docs-modal-title" class="font-headline text-headline-md text-on-surface">ApiRift Testing Methodology</h2>
+        <button type="button" data-close-modal="docs-modal" aria-label="Close documentation" class="p-1 rounded text-on-surface-muted hover:text-on-surface">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">close</span>
+        </button>
+      </div>
+      <div class="p-5 flex flex-col gap-3 text-body-sm text-on-surface-muted">
+        <p><strong class="text-on-surface">Authorized Scope Only:</strong> ApiRift enforces domain allowlists, excluded destructive paths, and safe rate limits across every discovery and authorization test.</p>
+        <p><strong class="text-on-surface">Three-State Confidence Model:</strong> All findings are classified strictly as <span class="text-critical-text font-label">Confirmed</span> (verified exploitability with response diff proof), <span class="text-on-success-container font-label">Restricted/Denied</span> (enforced authorization), or <span class="text-on-warning-container font-label">Inconclusive</span> (requires manual analyst verification). HTTP status codes alone never determine exploitability.</p>
+        <p><strong class="text-on-surface">Illustrative Telemetry Mode:</strong> This frontend preview runs on static mock JSON telemetry under <span class="font-mono text-mono-sm text-secondary">frontend/static/data/</span> with masked credentials.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Sign In Modal -->
+  <div id="login-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-surface-base/80 p-4" role="dialog" aria-modal="true" aria-labelledby="login-modal-title">
+    <div class="w-full max-w-sm bg-surface-card border border-border-strong rounded-md overflow-hidden">
+      <div class="px-5 py-4 bg-surface-elevated border-b border-border-subtle flex items-center justify-between">
+        <h2 id="login-modal-title" class="font-headline text-headline-md text-on-surface">Sign In</h2>
+        <button type="button" data-close-modal="login-modal" aria-label="Close sign in box" class="p-1 rounded text-on-surface-muted hover:text-on-surface">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">close</span>
+        </button>
+      </div>
+      <form id="modal-login-form" class="p-5 flex flex-col gap-4">
+        <label class="flex flex-col gap-gutter-xs">
+          <span class="font-label text-label-lg text-on-surface">Email</span>
+          <input id="modal-login-email" type="email" required placeholder="you@example.com" class="w-full px-3 py-2 rounded bg-surface-input border border-border-strong text-on-surface font-body text-body-sm placeholder:text-on-surface-subtle focus:border-primary focus:ring-1 focus:ring-primary">
+        </label>
+        <label class="flex flex-col gap-gutter-xs">
+          <span class="font-label text-label-lg text-on-surface">Passphrase</span>
+          <input id="modal-login-password" type="password" required placeholder="Enter passphrase" class="w-full px-3 py-2 rounded bg-surface-input border border-border-strong text-on-surface font-mono text-mono-sm placeholder:text-on-surface-subtle focus:border-primary focus:ring-1 focus:ring-primary">
+        </label>
+        <p id="modal-login-status" class="hidden px-3 py-2 rounded bg-warning-container/40 border border-warning/30 font-body text-body-sm text-on-warning-container" role="status"></p>
+        <div class="pt-1 flex items-center justify-between gap-3">
+          <a href="{{ url_for('auth.login') }}?view=signin" class="font-label text-label-sm text-primary-text hover:underline">Full Page</a>
+          <button type="submit" class="px-4 py-2 rounded bg-primary text-on-primary font-label text-label-lg hover:opacity-90">Sign In</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- My Profile Modal (View Only) -->
+  <div id="profile-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-surface-base/80 p-4" role="dialog" aria-modal="true" aria-labelledby="profile-modal-title">
+    <div class="w-full max-w-md bg-surface-card border border-border-strong rounded-md overflow-hidden">
+      <div class="px-5 py-4 bg-surface-elevated border-b border-border-subtle flex items-center justify-between">
+        <h2 id="profile-modal-title" class="font-headline text-headline-md text-on-surface">My Profile</h2>
+        <button type="button" data-close-modal="profile-modal" aria-label="Close profile" class="p-1 rounded text-on-surface-muted hover:text-on-surface">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">close</span>
+        </button>
+      </div>
+      <div class="p-5 flex flex-col gap-4">
+        <div class="p-3 rounded bg-surface-input border border-border-subtle">
+          <p class="font-label text-label-sm text-on-surface-muted uppercase">Name</p>
+          <p id="profile-modal-name" class="font-body text-body-md text-on-surface mt-1">Operator</p>
+        </div>
+        <div class="p-3 rounded bg-surface-input border border-border-subtle">
+          <p class="font-label text-label-sm text-on-surface-muted uppercase">Email</p>
+          <p id="profile-modal-email" class="font-mono text-mono-sm text-on-surface mt-1 break-all">operator@apirift.internal</p>
+        </div>
+        <div class="p-3 rounded bg-surface-input border border-border-subtle">
+          <p class="font-label text-label-sm text-on-surface-muted uppercase">Role</p>
+          <p id="profile-modal-role" class="font-body text-body-md text-secondary mt-1">AppSec</p>
+        </div>
+        <div class="pt-1 flex justify-end">
+          <button type="button" data-close-modal="profile-modal" class="px-4 py-2 rounded bg-surface-elevated border border-border-strong font-label text-label-lg text-on-surface hover:bg-surface-input">Close</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Logout Confirm Modal -->
+  <div id="logout-confirm-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-surface-base/80 p-4" role="dialog" aria-modal="true" aria-labelledby="logout-confirm-title">
+    <div class="w-full max-w-sm bg-surface-card border border-border-strong rounded-md overflow-hidden">
+      <div class="px-5 py-4 bg-surface-elevated border-b border-border-subtle flex items-center justify-between">
+        <h2 id="logout-confirm-title" class="font-headline text-headline-md text-on-surface">Confirm Logout</h2>
+        <button type="button" data-close-modal="logout-confirm-modal" aria-label="Close confirmation" class="p-1 rounded text-on-surface-muted hover:text-on-surface">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">close</span>
+        </button>
+      </div>
+      <div class="p-5 flex flex-col gap-4">
+        <p class="font-body text-body-sm text-on-surface-muted">Are you sure you want to log out of the current ApiRift session?</p>
+        <div class="flex items-center justify-end gap-2">
+          <button type="button" data-close-modal="logout-confirm-modal" class="px-4 py-2 rounded bg-surface-elevated border border-border-strong font-label text-label-lg text-on-surface hover:bg-surface-input">Cancel</button>
+          <button type="button" id="confirm-logout-action-btn" class="px-4 py-2 rounded bg-critical text-on-critical font-label text-label-lg hover:opacity-90">Logout</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Quick Toast Region -->
+  <div id="toast-region" aria-live="polite" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm"></div>
+
+  <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/pages.js') }}"></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

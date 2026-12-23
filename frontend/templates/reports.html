@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+
+{% block title %}Reports{% endblock %}
+
+{% block content %}
+<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+  <div>
+    <div class="flex flex-wrap items-center gap-3">
+      <h1 class="font-headline text-headline-lg text-on-surface">Security Reports</h1>
+    </div>
+    <p class="font-body text-body-md text-on-surface-muted mt-1">Executive and technical pentest reports ready for compliance, leadership, and engineering.</p>
+  </div>
+  <div class="flex flex-wrap items-center gap-2 no-print">
+    <button id="export-pdf-btn" type="button" class="px-3 py-2 rounded bg-surface-elevated border border-border-strong font-label text-label-lg text-on-surface hover:bg-surface-input transition-colors duration-state-change">Export PDF</button>
+    <button id="export-html-btn" type="button" class="px-3 py-2 rounded bg-surface-elevated border border-border-strong font-label text-label-lg text-on-surface hover:bg-surface-input transition-colors duration-state-change">Export HTML</button>
+    <button id="export-json-btn" type="button" class="px-3 py-2 rounded bg-surface-elevated border border-border-strong font-label text-label-lg text-on-surface hover:bg-surface-input transition-colors duration-state-change">Export JSON</button>
+    <button id="generate-report-btn" type="button" class="inline-flex items-center gap-gutter-sm px-4 py-2 rounded bg-primary text-on-primary font-label text-label-lg hover:opacity-90 transition-opacity duration-state-change">
+      <span class="material-symbols-outlined text-[18px]" aria-hidden="true">add</span>
+      <span>Generate Report</span>
+    </button>
+  </div>
+</div>
+
+<!-- Report Summary Card -->
+<section id="report-preview-card" class="bg-surface-card border border-border-subtle rounded-md p-6 flex flex-col gap-6">
+  <header class="border-b border-border-subtle pb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+    <div>
+      <span class="font-mono text-mono-sm text-secondary">{{ data.report_id }} · ILLUSTRATIVE ASSESSMENT</span>
+      <h2 class="font-headline text-headline-md text-on-surface mt-1">{{ data.title }}</h2>
+    </div>
+    <span id="report-scan-date" class="font-mono text-mono-sm text-on-surface-muted tabular-nums">Scan Date: {{ data.scan_date }}</span>
+  </header>
+
+  <!-- Key Report Metadata -->
+  <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+    <div class="p-4 rounded bg-surface-input border border-border-subtle">
+      <p class="font-label text-label-sm text-on-surface-muted uppercase">Target Environment</p>
+      <p class="font-title text-title-md text-on-surface mt-1">{{ data.metadata.environment }}</p>
+    </div>
+    <div class="p-4 rounded bg-surface-input border border-border-subtle">
+      <p class="font-label text-label-sm text-on-surface-muted uppercase">Total Endpoints Tested</p>
+      <p class="font-headline text-headline-lg text-on-surface tabular-nums mt-1">{{ data.metadata.endpoints_tested }}</p>
+    </div>
+    <div class="p-4 rounded bg-surface-input border border-border-subtle">
+      <p class="font-label text-label-sm text-on-surface-muted uppercase">Confirmed Findings</p>
+      <p class="font-headline text-headline-lg text-critical-text tabular-nums mt-1">{{ data.metadata.confirmed_findings }}</p>
+    </div>
+    <div class="p-4 rounded bg-surface-input border border-border-subtle">
+      <p class="font-label text-label-sm text-on-surface-muted uppercase">Vulnerability Distribution</p>
+      <p class="font-mono text-mono-sm text-on-surface mt-1 tabular-nums">{{ data.metadata.distribution }}</p>
+    </div>
+  </div>
+
+  <!-- Executive Summary -->
+  <div class="p-4 rounded bg-surface-input border border-border-subtle flex flex-col gap-2">
+    <h3 class="font-headline text-title-md text-on-surface">Executive Summary</h3>
+    <p class="font-body text-body-sm text-on-surface-muted leading-relaxed">{{ data.executive_summary }}</p>
+  </div>
+
+  <!-- Evidence & Remediation Highlights -->
+  <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+    <div class="p-4 rounded bg-surface-input border border-border-subtle">
+      <h3 class="font-headline text-title-md text-on-surface mb-2">Verified Evidence Summary</h3>
+      <ul class="flex flex-col gap-2 text-body-sm text-on-surface-muted">
+        {% for ev in data.verified_evidence %}
+        <li><span class="font-mono text-primary-text">{{ ev.id }}</span> — {{ ev.summary }}</li>
+        {% endfor %}
+      </ul>
+    </div>
+    <div class="p-4 rounded bg-surface-input border border-border-subtle">
+      <h3 class="font-headline text-title-md text-on-surface mb-2">Priority Remediation Recommendations</h3>
+      <ul class="flex flex-col gap-2 text-body-sm text-on-surface-muted">
+        {% for rec in data.recommendations %}
+        <li>{{ rec }}</li>
+        {% endfor %}
+      </ul>
+    </div>
+  </div>
+</section>
+
+<script id="reports-data-json" type="application/json">{{ data|tojson }}</script>
+{% endblock %}

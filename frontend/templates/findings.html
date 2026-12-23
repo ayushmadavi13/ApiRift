@@ -1,0 +1,158 @@
+{% extends "base.html" %}
+{% from "partials/components.html" import severity_badge, confidence_badge, method_pill, code_block, empty_state, loading_state, error_state %}
+
+{% block title %}Vulnerability Findings{% endblock %}
+
+{% block content %}
+<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+  <div>
+    <div class="flex flex-wrap items-center gap-3">
+      <h1 class="font-headline text-headline-lg text-on-surface">Vulnerability Findings</h1>
+      <select data-state-switcher aria-label="Telemetry display state" class="px-2 py-0.5 rounded-sm bg-surface-input border border-border-subtle font-mono text-mono-sm text-on-surface-muted focus:border-primary focus:ring-1 focus:ring-primary">
+        <option value="populated" selected>State: Live</option>
+        <option value="loading">State: Loading</option>
+        <option value="empty">State: Empty</option>
+        <option value="error">State: Error</option>
+      </select>
+    </div>
+    <p class="font-body text-body-md text-on-surface-muted mt-1">Centralized triage queue with verified request/response proof and security impact.</p>
+  </div>
+</div>
+
+<!-- 5 Severity Summary Cards (15 Total) -->
+<section aria-label="Severity Summary" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
+  <div class="bg-surface-card border border-border-subtle rounded-md p-4">
+    <p class="font-label text-label-sm text-on-surface-muted uppercase">Total Findings</p>
+    <p class="font-headline text-headline-lg text-on-surface tabular-nums mt-1">{{ data.summary.total }}</p>
+  </div>
+  <div class="bg-surface-card border border-critical/40 rounded-md p-4">
+    <p class="font-label text-label-sm text-critical-text uppercase">Critical</p>
+    <p class="font-headline text-headline-lg text-critical-text tabular-nums mt-1">{{ data.summary.critical }}</p>
+  </div>
+  <div class="bg-surface-card border border-warning/40 rounded-md p-4">
+    <p class="font-label text-label-sm text-on-warning-container uppercase">High</p>
+    <p class="font-headline text-headline-lg text-on-warning-container tabular-nums mt-1">{{ data.summary.high }}</p>
+  </div>
+  <div class="bg-surface-card border border-primary/40 rounded-md p-4">
+    <p class="font-label text-label-sm text-primary-text uppercase">Medium</p>
+    <p class="font-headline text-headline-lg text-primary-text tabular-nums mt-1">{{ data.summary.medium }}</p>
+  </div>
+  <div class="bg-surface-card border border-secondary/40 rounded-md p-4">
+    <p class="font-label text-label-sm text-on-secondary-container uppercase">Low</p>
+    <p class="font-headline text-headline-lg text-on-secondary-container tabular-nums mt-1">{{ data.summary.low }}</p>
+  </div>
+</section>
+
+<!-- Filter Bar & Findings Table -->
+<section class="bg-surface-card border border-border-subtle rounded-md overflow-hidden" data-state-region="findings-table">
+  <div class="p-4 border-b border-border-subtle flex flex-wrap items-center justify-between gap-3 bg-surface-elevated/50">
+    <div class="flex flex-wrap items-center gap-3">
+      <select id="findings-filter-type" aria-label="Vulnerability type" class="px-3 py-1.5 rounded bg-surface-input border border-border-strong text-on-surface font-body text-body-sm">
+        <option value="">Type: All</option>
+        <option value="BOLA">BOLA</option>
+        <option value="IDOR">IDOR</option>
+        <option value="Other">Other</option>
+      </select>
+      <select id="findings-filter-severity" aria-label="Severity" class="px-3 py-1.5 rounded bg-surface-input border border-border-strong text-on-surface font-body text-body-sm">
+        <option value="">Severity: All</option>
+        <option value="CRITICAL">Critical</option>
+        <option value="HIGH">High</option>
+        <option value="MEDIUM">Medium</option>
+        <option value="LOW">Low</option>
+      </select>
+      <select id="findings-filter-status" aria-label="Confidence status" class="px-3 py-1.5 rounded bg-surface-input border border-border-strong text-on-surface font-body text-body-sm">
+        <option value="">Confidence: All</option>
+        <option value="Confirmed">Confirmed</option>
+        <option value="Restricted/Denied">Restricted/Denied</option>
+        <option value="Inconclusive">Inconclusive</option>
+      </select>
+      <select id="findings-filter-target" aria-label="Target" class="px-3 py-1.5 rounded bg-surface-input border border-border-strong text-on-surface font-body text-body-sm">
+        <option value="">Target: All</option>
+        <option value="Acme FinTech API v2">Acme FinTech API v2</option>
+        <option value="NovaPay Auth Gateway">NovaPay Auth Gateway</option>
+        <option value="Partner Billing Portal">Partner Billing Portal</option>
+      </select>
+    </div>
+    <span id="findings-match-count" class="font-mono text-mono-sm text-on-surface-muted tabular-nums">{{ data.findings|length }} shown</span>
+  </div>
+
+  <div data-state-panel="populated" class="overflow-x-auto">
+    <table data-component-type="table" data-component-variant="table-selectable" class="w-full text-left border-collapse">
+      <thead>
+        <tr class="border-b border-border-subtle bg-surface-elevated">
+          <th scope="col" class="px-4 py-3 text-on-surface-muted font-label text-label-sm uppercase">Finding ID</th>
+          <th scope="col" class="px-4 py-3 text-on-surface-muted font-label text-label-sm uppercase">Vulnerability</th>
+          <th scope="col" class="px-4 py-3 text-on-surface-muted font-label text-label-sm uppercase">Type</th>
+          <th scope="col" class="px-4 py-3 text-on-surface-muted font-label text-label-sm uppercase">Endpoint</th>
+          <th scope="col" class="px-4 py-3 text-on-surface-muted font-label text-label-sm uppercase">Severity</th>
+          <th scope="col" class="px-4 py-3 text-on-surface-muted font-label text-label-sm uppercase">Confidence</th>
+          <th scope="col" class="px-4 py-3 text-on-surface-muted font-label text-label-sm uppercase">Status</th>
+          <th scope="col" class="px-4 py-3 text-on-surface-muted font-label text-label-sm uppercase text-right">Action</th>
+        </tr>
+      </thead>
+      <tbody id="findings-tbody" class="divide-y divide-border-subtle text-body-sm">
+        {% for f in data.findings %}
+        <tr data-finding-id="{{ f.id }}" class="{{ 'bg-primary-container/20' if loop.first else 'hover:bg-surface-elevated/50' }} transition-colors duration-state-change">
+          <td class="px-4 py-3 font-mono text-mono-sm text-primary-text">{{ f.id }}</td>
+          <td class="px-4 py-3 font-medium text-on-surface">{{ f.title }}</td>
+          <td class="px-4 py-3 font-mono text-mono-sm text-on-surface-muted">{{ f.type }}</td>
+          <td class="px-4 py-3 font-mono text-mono-sm text-on-surface-muted">{{ f.endpoint }}</td>
+          <td class="px-4 py-3">{{ severity_badge(f.severity) }}</td>
+          <td class="px-4 py-3 font-mono tabular-nums {{ 'text-on-success-container' if f.confidence == 'Confirmed' else 'text-on-warning-container' }}">{{ f.confidence_pct }}%</td>
+          <td class="px-4 py-3">{{ confidence_badge(f.status) }}</td>
+          <td class="px-4 py-3 text-right">
+            <button type="button" data-select-finding="{{ f.id }}" class="font-label text-label-lg text-primary-text hover:underline">
+              {{ 'Selected' if loop.first else 'Inspect' }}
+            </button>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <div id="findings-empty-filter" class="hidden">{{ empty_state(title='No findings match current filters', description='Adjust Type, Severity, Confidence, or Target filters to view vulnerability evidence.', icon='bug_report', action_label='Reset Filters', action_onclick='window.ApiRiftPages.resetFindingsFilters()') }}</div>
+  <div data-state-panel="loading" class="hidden">{{ loading_state(rows=6) }}</div>
+  <div data-state-panel="empty" class="hidden">{{ empty_state(title='No vulnerability findings recorded', description='Run a BOLA/IDOR scan or API fuzzer job to populate findings.', icon='bug_report') }}</div>
+  <div data-state-panel="error" class="hidden">{{ error_state(title='Findings telemetry error', description='Unable to read vulnerability findings dataset.') }}</div>
+</section>
+
+<!-- Detailed Vulnerability Inspection Panel -->
+{% set first_f = data.findings[0] %}
+<section id="finding-detail-panel" aria-label="Finding Detail" class="bg-surface-card border border-border-subtle rounded-md p-6 flex flex-col gap-5">
+  <header class="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-border-subtle pb-4">
+    <div>
+      <div class="flex flex-wrap items-center gap-3">
+        <span id="fd-sev-cvss" class="px-2.5 py-0.5 rounded-sm bg-critical-container text-on-critical-container font-label text-label-sm uppercase">{{ first_f.severity }} · CVSS {{ first_f.cvss }}</span>
+        <span id="fd-id" class="font-mono text-mono-md text-primary-text">{{ first_f.id }}</span>
+        <span id="fd-cwe-owasp" class="font-mono text-mono-sm text-on-surface-muted">{{ first_f.cwe }} · {{ first_f.owasp }}</span>
+        <span id="fd-confidence" class="font-mono text-mono-sm text-on-success-container tabular-nums">{{ first_f.status }} ({{ first_f.confidence_pct }}%)</span>
+      </div>
+      <h2 id="fd-title" class="font-headline text-headline-md text-on-surface mt-2">{{ first_f.title }}</h2>
+      <p id="fd-endpoint" class="font-mono text-mono-sm text-secondary mt-1">Affected Endpoint: {{ first_f.method }} {{ first_f.endpoint }} · Parameter: {{ first_f.parameter }}</p>
+    </div>
+  </header>
+
+  <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+    <div class="p-4 rounded bg-surface-input border border-border-subtle">
+      <h3 class="font-label text-label-sm text-on-surface-muted uppercase mb-1.5">Vulnerability Description &amp; Security Impact</h3>
+      <p id="fd-description" class="font-body text-body-sm text-on-surface">{{ first_f.description }}</p>
+      <p id="fd-impact" class="font-body text-body-sm text-on-surface-muted mt-2"><strong class="text-on-surface">Impact:</strong> {{ first_f.impact }}</p>
+    </div>
+    <div class="p-4 rounded bg-surface-input border border-border-subtle">
+      <h3 class="font-label text-label-sm text-on-surface-muted uppercase mb-1.5">Proof of Vulnerability &amp; Recommended Remediation</h3>
+      <p id="fd-proof" class="font-body text-body-sm text-on-surface">{{ first_f.evidence.summary }}</p>
+      <p id="fd-remediation" class="font-body text-body-sm text-on-surface-muted mt-2"><strong class="text-on-surface">Remediation:</strong> {{ first_f.remediation }}</p>
+    </div>
+  </div>
+
+  <!-- 4-Way Diff -->
+  <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+    {{ code_block(first_f.evidence.original_request, title='Original HTTP Request (User A → Own Resource)', id='fd-orig-req') }}
+    {{ code_block(first_f.evidence.modified_request, title='Modified HTTP Request (User A → User B / Mutated)', tone='critical', id='fd-mod-req') }}
+    {{ code_block(first_f.evidence.original_response, title='Original HTTP Response', id='fd-orig-res') }}
+    {{ code_block(first_f.evidence.test_response, title='Test HTTP Response (Evidence)', tone='critical', id='fd-test-res') }}
+  </div>
+</section>
+
+<script id="findings-data-json" type="application/json">{{ data|tojson }}</script>
+{% endblock %}

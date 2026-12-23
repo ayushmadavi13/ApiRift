@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% from "partials/components.html" import empty_state, loading_state, error_state %}
+
+{% block title %}Scan History{% endblock %}
+
+{% block content %}
+<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+  <div>
+    <div class="flex flex-wrap items-center gap-3">
+      <h1 class="font-headline text-headline-lg text-on-surface">Scan History</h1>
+      <select data-state-switcher aria-label="Telemetry display state" class="px-2 py-0.5 rounded-sm bg-surface-input border border-border-subtle font-mono text-mono-sm text-on-surface-muted focus:border-primary focus:ring-1 focus:ring-primary">
+        <option value="populated" selected>State: Live</option>
+        <option value="loading">State: Loading</option>
+        <option value="empty">State: Empty</option>
+        <option value="error">State: Error</option>
+      </select>
+    </div>
+    <p class="font-body text-body-md text-on-surface-muted mt-1">Audit trail of automated security assessments and historical regression comparison.</p>
+  </div>
+</div>
+
+<!-- Historical Scan Comparison Card -->
+<section class="bg-surface-card border border-border-subtle rounded-md p-5 flex flex-col gap-4">
+  <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+    <h2 class="font-headline text-headline-md text-on-surface">{{ data.comparison.title }}</h2>
+    <span class="font-mono text-mono-sm text-on-success-container">{{ data.comparison.delta_badge }}</span>
+  </div>
+  <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+    <div class="p-4 rounded bg-surface-input border border-border-subtle">
+      <p class="font-label text-label-sm text-on-surface-muted uppercase">Endpoints Covered</p>
+      <p class="font-headline text-headline-md text-on-surface tabular-nums mt-1">{{ data.comparison.endpoints_covered }} <span class="text-on-success-container font-mono text-mono-sm">{{ data.comparison.endpoints_delta }}</span></p>
+    </div>
+    <div class="p-4 rounded bg-surface-input border border-border-subtle">
+      <p class="font-label text-label-sm text-on-surface-muted uppercase">New Findings</p>
+      <p class="font-headline text-headline-md text-critical-text tabular-nums mt-1">{{ data.comparison.new_findings }} <span class="text-on-surface-muted font-mono text-mono-sm">{{ data.comparison.new_findings_tag }}</span></p>
+    </div>
+    <div class="p-4 rounded bg-surface-input border border-border-subtle">
+      <p class="font-label text-label-sm text-on-surface-muted uppercase">Resolved Findings</p>
+      <p class="font-headline text-headline-md text-on-success-container tabular-nums mt-1">{{ data.comparison.resolved_findings }} <span class="text-on-surface-muted font-mono text-mono-sm">{{ data.comparison.resolved_findings_tag }}</span></p>
+    </div>
+  </div>
+</section>
+
+<!-- Scan History Table -->
+<section class="bg-surface-card border border-border-subtle rounded-md overflow-hidden" data-state-region="scans-table">
+  <div data-state-panel="populated" class="overflow-x-auto">
+    <table data-component-type="table" data-component-variant="table-interactive" class="w-full text-left border-collapse">
+      <thead>
+        <tr class="border-b border-border-subtle bg-surface-elevated">
+          <th scope="col" class="px-4 py-3 text-on-surface-muted font-label text-label-sm uppercase">Scan ID</th>
+          <th scope="col" class="px-4 py-3 text-on-surface-muted font-label text-label-sm uppercase">Target</th>
+          <th scope="col" class="px-4 py-3 text-on-surface-muted font-label text-label-sm uppercase">Scan Type</th>
+          <th scope="col" class="px-4 py-3 text-on-surface-muted font-label text-label-sm uppercase">Start Time</th>
+          <th scope="col" class="px-4 py-3 text-on-surface-muted font-label text-label-sm uppercase">Duration</th>
+          <th scope="col" class="px-4 py-3 text-on-surface-muted font-label text-label-sm uppercase">Endpoints</th>
+          <th scope="col" class="px-4 py-3 text-on-surface-muted font-label text-label-sm uppercase">Findings</th>
+          <th scope="col" class="px-4 py-3 text-on-surface-muted font-label text-label-sm uppercase">Status</th>
+          <th scope="col" class="px-4 py-3 text-on-surface-muted font-label text-label-sm uppercase text-right">Action</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-border-subtle text-body-sm">
+        {% for s in data.scans %}
+        <tr class="hover:bg-surface-elevated/50 transition-colors duration-state-change">
+          <td class="px-4 py-3 font-mono text-mono-sm text-primary-text">{{ s.id }}</td>
+          <td class="px-4 py-3 font-medium text-on-surface">{{ s.target }}</td>
+          <td class="px-4 py-3 text-on-surface-muted">{{ s.scan_type }}</td>
+          <td class="px-4 py-3 font-mono text-mono-sm text-on-surface-muted tabular-nums">{{ s.start_time }}</td>
+          <td class="px-4 py-3 font-mono text-mono-sm text-on-surface-muted tabular-nums">{{ s.duration }}</td>
+          <td class="px-4 py-3 font-mono text-on-surface tabular-nums">{{ s.endpoints }}</td>
+          <td class="px-4 py-3 font-mono tabular-nums {{ 'text-critical-text' if s.findings_tone == 'critical' else ('text-on-warning-container' if s.findings_tone == 'warning' else 'text-on-surface') }}">{{ s.findings }}</td>
+          <td class="px-4 py-3">
+            {% if s.status == 'Running' %}
+              <span class="px-2 py-0.5 rounded-sm bg-secondary-container text-on-secondary-container font-label text-label-sm">{{ s.status }}</span>
+            {% else %}
+              <span class="px-2 py-0.5 rounded-sm bg-success-container text-on-success-container font-label text-label-sm">{{ s.status }}</span>
+            {% endif %}
+          </td>
+          <td class="px-4 py-3 text-right"><a href="{{ s.report_href }}" class="font-label text-label-lg text-primary-text hover:underline">View Report</a></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <div data-state-panel="loading" class="hidden">{{ loading_state(rows=4) }}</div>
+  <div data-state-panel="empty" class="hidden">{{ empty_state(title='No scan history available', description='Completed and running scans will appear here once initiated.', icon='history') }}</div>
+  <div data-state-panel="error" class="hidden">{{ error_state(title='Scan history error', description='Unable to load historical scan audit trail.') }}</div>
+</section>
+{% endblock %}

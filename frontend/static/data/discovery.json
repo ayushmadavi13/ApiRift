@@ -1,0 +1,114 @@
+{
+  "telemetry_label": "Illustrative Telemetry",
+  "sources": [
+    { "id": "zap", "name": "OWASP ZAP Proxy", "icon": "lan", "status": "Live", "tone": "success", "routes": 114 },
+    { "id": "curl", "name": "cURL Import", "icon": "terminal", "status": "Import", "tone": "primary", "routes": 24 },
+    { "id": "openapi", "name": "OpenAPI / Swagger", "icon": "schema", "status": "Synced", "tone": "success", "routes": 196 },
+    { "id": "crawler", "name": "Web Crawler", "icon": "travel_explore", "status": "Ready", "tone": "neutral", "routes": 32 },
+    { "id": "js", "name": "JS Extraction", "icon": "javascript", "status": "Parsed", "tone": "warning", "routes": 64 },
+    { "id": "manual", "name": "Manual Entry", "icon": "edit_note", "status": "+ Add", "tone": "primary", "routes": 14 }
+  ],
+  "endpoints": [
+    {
+      "id": "EP-01",
+      "method": "GET",
+      "url": "/api/v2/accounts/{accountId}/transfers",
+      "auth": "Bearer",
+      "type": "REST",
+      "params_count": 3,
+      "source": "OpenAPI",
+      "risk": "High",
+      "headers": "Authorization: Bearer eyJh••••\nX-Tenant-ID: acme-staging-01\nAccept: application/json",
+      "params": [
+        { "name": "accountId", "in": "path", "schema": "UUID / Int" },
+        { "name": "limit", "in": "query", "schema": "1..100" },
+        { "name": "cursor", "in": "query", "schema": "string" }
+      ],
+      "sample_response": "{\n  \"accountId\": \"acct_98421\",\n  \"currency\": \"USD\",\n  \"transfers\": [\n    { \"id\": \"tx_4410\", \"amount\": 1250.00 }\n  ]\n}"
+    },
+    {
+      "id": "EP-02",
+      "method": "PATCH",
+      "url": "/api/v2/users/{userId}/profile",
+      "auth": "Bearer",
+      "type": "REST",
+      "params_count": 2,
+      "source": "JS Extraction",
+      "risk": "High",
+      "headers": "Authorization: Bearer eyJh••••\nContent-Type: application/json",
+      "params": [
+        { "name": "userId", "in": "path", "schema": "string" },
+        { "name": "role", "in": "body", "schema": "enum(user,admin)" }
+      ],
+      "sample_response": "{\n  \"userId\": \"usr_1001\",\n  \"displayName\": \"Alice Vance\",\n  \"role\": \"customer\"\n}"
+    },
+    {
+      "id": "EP-03",
+      "method": "PUT",
+      "url": "/api/v2/users/{userId}/preferences",
+      "auth": "Cookie",
+      "type": "REST",
+      "params_count": 5,
+      "source": "OWASP ZAP",
+      "risk": "Medium",
+      "headers": "Cookie: sid=s%3A••••\nX-CSRF-Token: c4f1••••",
+      "params": [
+        { "name": "userId", "in": "path", "schema": "int" },
+        { "name": "notifyEmail", "in": "body", "schema": "boolean" },
+        { "name": "mfaRequired", "in": "body", "schema": "boolean" },
+        { "name": "timezone", "in": "body", "schema": "string" },
+        { "name": "locale", "in": "query", "schema": "en-US" }
+      ],
+      "sample_response": "{\n  \"updated\": true,\n  \"userId\": 1001\n}"
+    },
+    {
+      "id": "EP-04",
+      "method": "DELETE",
+      "url": "/api/v2/sessions/{sessionId}",
+      "auth": "None",
+      "type": "REST",
+      "params_count": 1,
+      "source": "cURL Import",
+      "risk": "Low",
+      "headers": "Accept: application/json\nX-Request-ID: req-7102",
+      "params": [
+        { "name": "sessionId", "in": "path", "schema": "UUIDv4" }
+      ],
+      "sample_response": "{\n  \"revoked\": true,\n  \"sessionId\": \"8c11-44af\"\n}"
+    },
+    {
+      "id": "EP-05",
+      "method": "POST",
+      "url": "/api/v2/transfers/initiate",
+      "auth": "Bearer",
+      "type": "REST",
+      "params_count": 4,
+      "source": "OpenAPI",
+      "risk": "Critical",
+      "headers": "Authorization: Bearer eyJh••••\nContent-Type: application/json",
+      "params": [
+        { "name": "source_account_id", "in": "body", "schema": "string" },
+        { "name": "destination_iban", "in": "body", "schema": "string" },
+        { "name": "amount", "in": "body", "schema": "number" },
+        { "name": "idempotency_key", "in": "header", "schema": "UUIDv4" }
+      ],
+      "sample_response": "{\n  \"transfer_id\": \"tr_99120\",\n  \"status\": \"queued\",\n  \"amount\": 250.00\n}"
+    },
+    {
+      "id": "EP-06",
+      "method": "GET",
+      "url": "/api/v1/invoices/{invoiceId}/pdf",
+      "auth": "Bearer",
+      "type": "REST",
+      "params_count": 2,
+      "source": "Web Crawler",
+      "risk": "High",
+      "headers": "Authorization: Bearer eyJh••••\nAccept: application/pdf",
+      "params": [
+        { "name": "invoiceId", "in": "path", "schema": "integer" },
+        { "name": "download", "in": "query", "schema": "boolean" }
+      ],
+      "sample_response": "{\n  \"invoiceId\": 88210,\n  \"contentType\": \"application/pdf\",\n  \"bytes\": 48120\n}"
+    }
+  ]
+}

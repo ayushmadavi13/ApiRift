@@ -1,0 +1,236 @@
+{% extends "base.html" %}
+{% from "partials/components.html" import stat_card, badge, method_pill, severity_badge, confidence_badge, empty_state, loading_state, error_state %}
+
+{% block title %}Security Overview{% endblock %}
+
+{% block content %}
+<!-- Page Header -->
+<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+  <div>
+    <div class="flex flex-wrap items-center gap-3">
+      <h1 class="font-headline text-headline-lg text-on-surface">Security Overview</h1>
+      <select data-state-switcher aria-label="Telemetry display state" class="px-2 py-0.5 rounded-sm bg-surface-input border border-border-subtle font-mono text-mono-sm text-on-surface-muted focus:border-primary focus:ring-1 focus:ring-primary">
+        <option value="populated" selected>State: Live</option>
+        <option value="loading">State: Loading</option>
+        <option value="empty">State: Empty</option>
+        <option value="error">State: Error</option>
+      </select>
+    </div>
+  </div>
+  <button id="overview-new-scan-btn" data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" type="button" class="inline-flex items-center justify-center gap-gutter-sm px-4 py-2.5 rounded bg-primary text-on-primary font-label text-label-lg hover:opacity-90 transition-opacity duration-state-change shrink-0">
+    <span class="material-symbols-outlined text-[18px]" aria-hidden="true">add</span>
+    <span>+ New Security Scan</span>
+  </button>
+</div>
+
+<!-- 4 Major Statistic Cards -->
+<section aria-label="Key Metrics" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 items-stretch">
+  {{ stat_card('Total API Endpoints', data.stats.total_endpoints, data.stats.discovered_delta, icon='api', icon_tone='text-secondary', meta_tone='text-on-secondary-container') }}
+  {{ stat_card('Scanned Endpoints', data.stats.scanned_endpoints, data.stats.coverage_pct ~ '% coverage', icon='fact_check', icon_tone='text-primary-text', meta_tone='text-on-success-container') }}
+  {{ stat_card('Confirmed Vulnerabilities', data.stats.confirmed_vulns, data.stats.confirmed_breakdown, icon='gpp_maybe', icon_tone='text-critical-text', meta_tone='text-critical-text') }}
+  {{ stat_card('Inconclusive Findings', data.stats.inconclusive_findings, data.stats.inconclusive_note, icon='help_outline', icon_tone='text-warning', meta_tone='text-on-warning-container') }}
+</section>
+
+<!-- 3 Vulnerability Summary Category Cards (BOLA, IDOR, Other API Issues) -->
+<section aria-label="Vulnerability Category Breakdown" class="grid grid-cols-1 md:grid-cols-3 gap-4 items-stretch">
+  {% for cat in data.categories %}
+  <a href="{{ cat.href }}" data-component-type="card" data-component-variant="interactive" class="bg-surface-card border border-border-subtle rounded-md p-4 flex items-center justify-between hover:border-primary transition-colors duration-state-change">
+    <div>
+      <p class="font-label text-label-lg text-on-surface-muted">{{ cat.label }}</p>
+      <p class="font-headline text-headline-lg text-on-surface tabular-nums mt-1">{{ cat.count }}</p>
+      <p class="font-body text-body-sm mt-0.5 {{ 'text-critical-text' if cat.tone == 'critical' else ('text-on-warning-container' if cat.tone == 'warning' else 'text-on-surface-muted') }}">{{ cat.subtitle }}</p>
+    </div>
+    <span class="px-2.5 py-1 rounded font-mono text-mono-sm {{ 'bg-critical-container text-on-critical-container' if cat.tone == 'critical' else ('bg-warning-container text-on-warning-container' if cat.tone == 'warning' else 'bg-primary-container text-on-primary-container') }}">{{ cat.badge }}</span>
+  </a>
+  {% endfor %}
+</section>
+
+<!-- Charts & Posture Row -->
+<section class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+  <!-- Severity Distribution -->
+  <div class="lg:col-span-4 bg-surface-card border border-border-subtle rounded-md p-5 flex flex-col justify-between gap-4" data-state-region="chart-severity">
+    <div class="flex items-center justify-between">
+      <h2 class="font-headline text-headline-md text-on-surface">Severity Distribution</h2>
+      <span class="font-mono text-mono-sm text-on-surface-muted tabular-nums">{{ data.severity_distribution.total }} Total</span>
+    </div>
+
+    <div data-state-panel="populated" class="flex flex-col gap-3">
+      {% for item in data.severity_distribution['items'] %}
+      <div>
+        <div class="flex justify-between text-body-sm mb-1">
+          <span class="{{ item.text_class }} font-label">{{ item.label }}</span>
+          <span class="font-mono text-on-surface tabular-nums">{{ item.count }} ({{ item.pct }}%)</span>
+        </div>
+        <div class="w-full h-2.5 rounded-full bg-surface-input overflow-hidden">
+          <div class="h-full {{ item.bar_class }} rounded-full" style="width: {{ item.pct }}%;"></div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+    <div data-state-panel="loading" class="hidden">{{ loading_state(rows=4) }}</div>
+    <div data-state-panel="empty" class="hidden">{{ empty_state(title='No severity telemetry', description='Run an authorization scan to compute severity distribution.', icon='bar_chart') }}</div>
+    <div data-state-panel="error" class="hidden">{{ error_state(title='Chart telemetry error', description='Unable to render severity breakdown.') }}</div>
+
+    <div class="pt-3 border-t border-border-subtle flex items-center justify-between text-body-sm">
+      <span class="text-on-surface-muted">Security Posture Score</span>
+      <span class="font-mono text-on-warning-container tabular-nums">{{ data.severity_distribution.posture_score }} / 100 ({{ data.severity_distribution.posture_label }})</span>
+    </div>
+  </div>
+
+  <!-- API Scan Activity Graph -->
+  <div class="lg:col-span-5 bg-surface-card border border-border-subtle rounded-md p-5 flex flex-col justify-between gap-4" data-state-region="chart-activity">
+    <div class="flex items-center justify-between">
+      <h2 class="font-headline text-headline-md text-on-surface">API Scan Activity (7 Days)</h2>
+      <span class="font-mono text-mono-sm text-secondary tabular-nums">{{ data.scan_activity.total_requests }}</span>
+    </div>
+
+    <div data-state-panel="populated" class="grid grid-cols-7 gap-3 items-end h-40 pt-4" role="img" aria-label="7-day API scan request volume chart">
+      {% for d in data.scan_activity.days %}
+      <div class="flex flex-col items-center gap-2 h-full justify-end group" title="{{ d.day }}: {{ d.reqs }} requests">
+        <span class="font-mono text-[10px] text-on-surface-muted opacity-0 group-hover:opacity-100 transition-opacity duration-state-change tabular-nums">{{ d.reqs }}</span>
+        <div class="w-full {{ 'bg-secondary' if d.highlight else 'bg-primary/80' }} rounded-sm transition-colors duration-state-change group-hover:bg-secondary" style="height: {{ d.pct }}%;"></div>
+        <span class="font-mono text-label-sm text-on-surface-muted">{{ d.day }}</span>
+      </div>
+      {% endfor %}
+    </div>
+    <div data-state-panel="loading" class="hidden">{{ loading_state(rows=4) }}</div>
+    <div data-state-panel="empty" class="hidden">{{ empty_state(title='No 7-day activity recorded', description='Requests appear here once discovery or BOLA/IDOR sweeps run.', icon='monitoring') }}</div>
+    <div data-state-panel="error" class="hidden">{{ error_state(title='Activity graph error', description='Unable to query 7-day scan telemetry.') }}</div>
+
+    <div class="pt-3 border-t border-border-subtle flex items-center justify-between text-body-sm text-on-surface-muted">
+      <span>Rate limit cap: {{ data.scan_activity.rate_limit_cap }}</span>
+      <span class="text-on-success-container font-mono">{{ data.scan_activity.waf_blocks }}</span>
+    </div>
+  </div>
+
+  <!-- API Discovery Sources -->
+  <div class="lg:col-span-3 bg-surface-card border border-border-subtle rounded-md p-5 flex flex-col justify-between gap-4">
+    <h2 class="font-headline text-title-md text-on-surface">API Discovery Sources</h2>
+    <ul class="flex flex-col gap-3 text-body-sm">
+      {% for src in data.discovery_sources %}
+      <li class="flex items-center justify-between">
+        <span class="text-on-surface-muted">{{ src.name }}</span>
+        <span class="font-mono text-on-surface tabular-nums">{{ src.count }}</span>
+      </li>
+      {% endfor %}
+    </ul>
+    <a href="{{ url_for('dashboard.discovery') }}" class="w-full text-center px-3 py-2 rounded bg-surface-elevated border border-border-strong font-label text-label-lg text-on-surface hover:bg-surface-input transition-colors duration-state-change">
+      Open Discovery Workspace
+    </a>
+  </div>
+</section>
+
+<!-- Recent Scan Activity & Latest Findings -->
+<section class="grid grid-cols-1 xl:grid-cols-12 gap-6">
+  <!-- Recent Scan Activity Table -->
+  <div class="xl:col-span-7 bg-surface-card border border-border-subtle rounded-md overflow-hidden" data-state-region="table-recent-scans">
+    <div class="px-5 py-4 border-b border-border-subtle flex items-center justify-between">
+      <h2 class="font-headline text-headline-md text-on-surface">Recent Scan Activity</h2>
+      <a href="{{ url_for('dashboard.scan_history') }}" class="font-label text-label-lg text-primary-text hover:underline">View all scans</a>
+    </div>
+    <div data-state-panel="populated" class="overflow-x-auto">
+      <table data-component-type="table" data-component-variant="table-interactive" class="w-full text-left border-collapse">
+        <thead>
+          <tr class="border-b border-border-subtle bg-surface-elevated">
+            <th scope="col" class="px-4 py-3 text-on-surface-muted font-label text-label-sm uppercase">Target</th>
+            <th scope="col" class="px-4 py-3 text-on-surface-muted font-label text-label-sm uppercase">Scan Type</th>
+            <th scope="col" class="px-4 py-3 text-on-surface-muted font-label text-label-sm uppercase">Start Time</th>
+            <th scope="col" class="px-4 py-3 text-on-surface-muted font-label text-label-sm uppercase">Status</th>
+            <th scope="col" class="px-4 py-3 text-on-surface-muted font-label text-label-sm uppercase">Findings</th>
+            <th scope="col" class="px-4 py-3 text-on-surface-muted font-label text-label-sm uppercase text-right">Action</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-border-subtle text-body-sm">
+          {% for s in data.recent_scans %}
+          <tr class="hover:bg-surface-elevated/50 transition-colors duration-state-change">
+            <td class="px-4 py-3 font-medium text-on-surface">{{ s.target }}</td>
+            <td class="px-4 py-3 text-on-surface-muted">{{ s.scan_type }}</td>
+            <td class="px-4 py-3 font-mono text-mono-sm text-on-surface-muted tabular-nums">{{ s.start_time }}</td>
+            <td class="px-4 py-3">
+              {% if s.status == 'Running' %}
+                <span class="px-2 py-0.5 rounded-sm bg-secondary-container text-on-secondary-container font-label text-label-sm">{{ s.status }}</span>
+              {% else %}
+                <span class="px-2 py-0.5 rounded-sm bg-success-container text-on-success-container font-label text-label-sm">{{ s.status }}</span>
+              {% endif %}
+            </td>
+            <td class="px-4 py-3 font-mono tabular-nums {{ 'text-critical-text' if s.findings >= 5 else 'text-on-warning-container' }}">{{ s.findings }}</td>
+            <td class="px-4 py-3 text-right"><a href="{{ s.action_href }}" class="font-label text-label-lg text-primary-text hover:underline">{{ s.action_label }}</a></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <div data-state-panel="loading" class="hidden">{{ loading_state(rows=3) }}</div>
+    <div data-state-panel="empty" class="hidden">{{ empty_state(title='No recent scans', description='Launch a BOLA/IDOR or API Fuzzer scan to see execution logs.', icon='radar') }}</div>
+    <div data-state-panel="error" class="hidden">{{ error_state(title='Scan table error', description='Unable to read recent scan telemetry.') }}</div>
+  </div>
+
+  <!-- Latest Vulnerability Findings -->
+  <div class="xl:col-span-5 bg-surface-card border border-border-subtle rounded-md overflow-hidden flex flex-col" data-state-region="table-latest-findings">
+    <div class="px-5 py-4 border-b border-border-subtle flex items-center justify-between">
+      <h2 class="font-headline text-headline-md text-on-surface">Latest Vulnerability Findings</h2>
+      <a href="{{ url_for('findings.vulnerability_findings') }}" class="font-label text-label-lg text-primary-text hover:underline">All findings</a>
+    </div>
+    <div data-state-panel="populated" class="divide-y divide-border-subtle">
+      {% for f in data.latest_findings %}
+      <a href="{{ url_for('findings.vulnerability_findings') }}?id={{ f.id }}" class="p-4 flex items-start justify-between gap-3 hover:bg-surface-elevated/40 transition-colors duration-state-change">
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            {{ severity_badge(f.severity) }}
+            <span class="font-mono text-mono-sm text-primary-text">{{ f.id }}</span>
+          </div>
+          <p class="font-title text-title-md text-on-surface mt-1">{{ f.title }}</p>
+          <p class="font-mono text-mono-sm text-on-surface-muted mt-0.5 truncate">{{ f.method }} {{ f.endpoint }}</p>
+        </div>
+        {% if f.confidence == 'Confirmed' %}
+          <span class="px-2 py-0.5 rounded-sm bg-surface-elevated text-on-success-container font-label text-label-sm shrink-0">Confirmed</span>
+        {% else %}
+          <span class="px-2 py-0.5 rounded-sm bg-warning-container text-on-warning-container font-label text-label-sm shrink-0">{{ f.confidence }}</span>
+        {% endif %}
+      </a>
+      {% endfor %}
+    </div>
+    <div data-state-panel="loading" class="hidden">{{ loading_state(rows=3) }}</div>
+    <div data-state-panel="empty" class="hidden">{{ empty_state(title='No findings reported yet', description='Confirmed and inconclusive findings appear here once tests complete.', icon='bug_report') }}</div>
+    <div data-state-panel="error" class="hidden">{{ error_state(title='Findings telemetry error', description='Unable to read latest findings feed.') }}</div>
+  </div>
+</section>
+
+<!-- New Security Scan Modal -->
+<div id="new-scan-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-surface-base/80 p-4" role="dialog" aria-modal="true" aria-labelledby="new-scan-title">
+  <div class="w-full max-w-lg bg-surface-card border border-border-strong rounded-md overflow-hidden">
+    <div class="px-5 py-4 bg-surface-elevated border-b border-border-subtle flex items-center justify-between">
+      <h2 id="new-scan-title" class="font-headline text-headline-md text-on-surface">Launch Security Scan</h2>
+      <button type="button" data-close-modal="new-scan-modal" aria-label="Close modal" class="p-1 rounded text-on-surface-muted hover:text-on-surface">
+        <span class="material-symbols-outlined text-[18px]" aria-hidden="true">close</span>
+      </button>
+    </div>
+    <form id="new-scan-form" class="p-5 flex flex-col gap-4">
+      <div class="p-3 rounded bg-secondary-container/40 border border-secondary/30 text-body-sm text-on-secondary-container flex items-center gap-2">
+        <span class="material-symbols-outlined text-[18px]" aria-hidden="true">verified_user</span>
+        <span>Authorized scope only — Domain allowlists and rate-limit caps are enforced.</span>
+      </div>
+      <label class="flex flex-col gap-gutter-xs">
+        <span class="font-label text-label-lg text-on-surface">Target Application</span>
+        <select id="modal-scan-target" class="w-full px-3 py-2 rounded bg-surface-input border border-border-strong text-on-surface font-body text-body-sm">
+          <option>Acme FinTech API v2 (Staging)</option>
+          <option>NovaPay Auth Gateway (Prod)</option>
+          <option>Partner Billing Portal (Dev)</option>
+        </select>
+      </label>
+      <label class="flex flex-col gap-gutter-xs">
+        <span class="font-label text-label-lg text-on-surface">Assessment Profile</span>
+        <select id="modal-scan-profile" class="w-full px-3 py-2 rounded bg-surface-input border border-border-strong text-on-surface font-body text-body-sm">
+          <option>BOLA / IDOR Differential Matrix (User A vs User B)</option>
+          <option>API Discovery + Schema Import</option>
+          <option>Controlled Parameter Fuzzer (25 req/s)</option>
+        </select>
+      </label>
+      <div class="pt-2 flex items-center justify-end gap-3">
+        <button type="button" data-close-modal="new-scan-modal" class="px-4 py-2 rounded bg-surface-elevated border border-border-strong font-label text-label-lg text-on-surface hover:bg-surface-input">Cancel</button>
+        <button type="submit" class="px-4 py-2 rounded bg-primary text-on-primary font-label text-label-lg hover:opacity-90">Start Simulated Scan</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

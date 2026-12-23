@@ -1,0 +1,54 @@
+{
+  "telemetry_label": "Illustrative Telemetry",
+  "comparison": {
+    "title": "Historical Scan Comparison (SCN-408 vs SCN-404)",
+    "delta_badge": "-4 Critical/High since last week",
+    "endpoints_covered": "386",
+    "endpoints_delta": "(+24)",
+    "new_findings": "2",
+    "new_findings_tag": "(BOLA / IDOR)",
+    "resolved_findings": "6",
+    "resolved_findings_tag": "(Verified)"
+  },
+  "scans": [
+    {
+      "id": "SCN-409",
+      "target": "Acme FinTech API v2",
+      "scan_type": "BOLA / IDOR",
+      "start_time": "10:42 UTC",
+      "duration": "04m 18s",
+      "endpoints": 386,
+      "findings": 5,
+      "findings_tone": "critical",
+      "status": "Running",
+      "status_tone": "secondary",
+      "report_href": "/reports"
+    },
+    {
+      "id": "SCN-408",
+      "target": "NovaPay Auth Gateway",
+      "scan_type": "IDOR & Auth Matrix",
+      "start_time": "08:15 UTC",
+      "duration": "11m 04s",
+      "endpoints": 142,
+      "findings": 4,
+      "findings_tone": "warning",
+      "status": "Completed",
+      "status_tone": "success",
+      "report_href": "/reports"
+    },
+    {
+      "id": "SCN-404",
+      "target": "Acme FinTech API v2",
+      "scan_type": "Full Suite + Fuzzer",
+      "start_time": "2026-12-02",
+      "duration": "28m 45s",
+      "endpoints": 362,
+      "findings": 19,
+      "findings_tone": "neutral",
+      "status": "Completed",
+      "status_tone": "success",
+      "report_href": "/reports"
+    }
+  ]
+}

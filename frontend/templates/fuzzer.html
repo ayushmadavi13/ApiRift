@@ -1,0 +1,134 @@
+{% extends "base.html" %}
+{% from "partials/components.html" import empty_state, loading_state, error_state %}
+
+{% block title %}API Fuzzer{% endblock %}
+
+{% block content %}
+<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+  <div>
+    <div class="flex flex-wrap items-center gap-3">
+      <h1 class="font-headline text-headline-lg text-on-surface">API Fuzzer</h1>
+      <span class="px-2.5 py-0.5 rounded-sm bg-success-container text-on-success-container font-label text-label-sm">{{ data.rate_badge }}</span>
+      <select data-state-switcher aria-label="Telemetry display state" class="px-2 py-0.5 rounded-sm bg-surface-input border border-border-subtle font-mono text-mono-sm text-on-surface-muted focus:border-primary focus:ring-1 focus:ring-primary">
+        <option value="populated" selected>State: Live</option>
+        <option value="loading">State: Loading</option>
+        <option value="empty">State: Empty</option>
+        <option value="error">State: Error</option>
+      </select>
+    </div>
+    <p class="font-body text-body-md text-on-surface-muted mt-1">Controlled parameter mutation across object IDs, boundary values, input validation, and auth contexts.</p>
+  </div>
+  <button id="launch-fuzz-btn" type="button" class="inline-flex items-center gap-gutter-sm px-4 py-2.5 rounded bg-primary text-on-primary font-label text-label-lg hover:opacity-90 transition-opacity duration-state-change shrink-0">
+    <span class="material-symbols-outlined text-[18px]" aria-hidden="true">bolt</span>
+    <span>Launch Controlled Fuzz</span>
+  </button>
+</div>
+
+<!-- Authorized scope only notice -->
+<div class="px-4 py-2.5 rounded-md bg-surface-card border border-border-subtle flex items-center justify-between gap-3 text-body-sm">
+  <span class="flex items-center gap-2 text-on-surface-muted">
+    <span class="material-symbols-outlined text-[18px] text-secondary" aria-hidden="true">shield</span>
+    <span><strong class="text-on-surface">Authorized scope only:</strong> {{ data.scope_notice }}</span>
+  </span>
+  <span class="font-mono text-mono-sm text-on-secondary-container shrink-0">Safe Mode: Enforced</span>
+</div>
+
+<!-- Testing Categories -->
+<section id="fuzzer-categories" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3" aria-label="Fuzzing Categories">
+  {% for cat in data.categories %}
+  <button type="button" data-fuzz-cat="{{ cat.title }}" class="p-3 rounded-md text-left transition-colors duration-state-change {{ 'bg-primary-container border border-primary' if cat.active else 'bg-surface-card border border-border-subtle hover:border-border-strong' }}">
+    <p class="font-label text-label-lg {{ 'text-on-primary-container' if cat.active else 'text-on-surface' }}">{{ cat.title }}</p>
+    <p class="font-mono text-mono-sm {{ 'text-on-primary-container/80' if cat.active else 'text-on-surface-muted' }} mt-0.5">{{ cat.sub }}</p>
+  </button>
+  {% endfor %}
+</section>
+
+<!-- Configuration + Progress -->
+<section class="grid grid-cols-1 xl:grid-cols-12 gap-6">
+  <article class="xl:col-span-6 bg-surface-card border border-border-subtle rounded-md p-5 grid grid-cols-1 sm:grid-cols-2 gap-4">
+    <label class="flex flex-col gap-gutter-xs sm:col-span-2">
+      <span class="font-label text-label-lg text-on-surface">Endpoint Selector</span>
+      <select class="w-full px-3 py-2 rounded bg-surface-input border border-border-strong text-on-surface font-mono text-mono-sm">
+        {% for ep in data.endpoints %}
+        <option>{{ ep }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label class="flex flex-col gap-gutter-xs">
+      <span class="font-label text-label-lg text-on-surface">Parameter Selector</span>
+      <select class="w-full px-3 py-2 rounded bg-surface-input border border-border-strong text-on-surface font-mono text-mono-sm">
+        {% for p in data.parameters %}
+        <option>{{ p }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label class="flex flex-col gap-gutter-xs">
+      <span class="font-label text-label-lg text-on-surface">Rate Limit Cap</span>
+      <input type="text" value="25 req/sec (Safe Mode)" class="w-full px-3 py-2 rounded bg-surface-input border border-border-strong text-on-surface font-mono text-mono-sm">
+    </label>
+  </article>
+
+  <article class="xl:col-span-6 bg-surface-card border border-border-subtle rounded-md p-5 flex flex-col justify-between gap-4">
+    <div class="flex items-center justify-between">
+      <h2 class="font-headline text-headline-md text-on-surface">Live Fuzzing Progress</h2>
+      <span id="fuzz-progress-pct" class="font-mono text-mono-md text-secondary tabular-nums">{{ data.progress.percent }}% Complete</span>
+    </div>
+    <div class="w-full h-3 rounded-full bg-surface-input overflow-hidden">
+      <div id="fuzz-progress-bar" class="h-full bg-primary rounded-full scan-progress-active transition-all duration-state-change" style="width: {{ data.progress.percent }}%;"></div>
+    </div>
+    <div class="grid grid-cols-3 gap-4 pt-2">
+      <div>
+        <p class="font-body text-body-sm text-on-surface-muted">Request Count</p>
+        <p id="fuzz-req-count" class="font-headline text-headline-md text-on-surface tabular-nums">{{ '{:,}'.format(data.progress.request_count) }}</p>
+      </div>
+      <div>
+        <p class="font-body text-body-sm text-on-surface-muted">Completed Tests</p>
+        <p id="fuzz-completed-count" class="font-headline text-headline-md text-on-success-container tabular-nums">{{ '{:,}'.format(data.progress.completed_tests) }}</p>
+      </div>
+      <div>
+        <p class="font-body text-body-sm text-on-surface-muted">Anomalies / Fails</p>
+        <p class="font-headline text-headline-md text-critical-text tabular-nums">{{ data.progress.anomalies }}</p>
+      </div>
+    </div>
+  </article>
+</section>
+
+<!-- Results Table -->
+<section class="bg-surface-card border border-border-subtle rounded-md overflow-hidden" data-state-region="fuzzer-results">
+  <div data-state-panel="populated" class="overflow-x-auto">
+    <table data-component-type="table" data-component-variant="table-standard" class="w-full text-left border-collapse">
+      <thead>
+        <tr class="border-b border-border-subtle bg-surface-elevated">
+          <th scope="col" class="px-4 py-3 text-on-surface-muted font-label text-label-sm uppercase">Payload</th>
+          <th scope="col" class="px-4 py-3 text-on-surface-muted font-label text-label-sm uppercase">Category</th>
+          <th scope="col" class="px-4 py-3 text-on-surface-muted font-label text-label-sm uppercase">Status</th>
+          <th scope="col" class="px-4 py-3 text-on-surface-muted font-label text-label-sm uppercase">Latency</th>
+          <th scope="col" class="px-4 py-3 text-on-surface-muted font-label text-label-sm uppercase">Finding</th>
+        </tr>
+      </thead>
+      <tbody id="fuzzer-tbody" class="divide-y divide-border-subtle text-body-sm">
+        {% for row in data.results %}
+        <tr data-fuzz-row-cat="{{ row.category }}" class="{{ 'bg-critical-container/20' if row.finding_tone == 'critical' else 'hover:bg-surface-elevated/50' }} transition-colors duration-state-change">
+          <td class="px-4 py-3 font-mono text-mono-sm text-on-surface">{{ row.payload }}</td>
+          <td class="px-4 py-3 text-on-surface-muted">{{ row.category }}</td>
+          <td class="px-4 py-3 font-mono tabular-nums {{ 'text-on-success-container' if row.status_tone == 'success' else ('text-on-warning-container' if row.status_tone == 'warning' else 'text-on-surface-muted') }}">{{ row.status }}</td>
+          <td class="px-4 py-3 font-mono text-on-surface-muted tabular-nums">{{ row.latency }}</td>
+          <td class="px-4 py-3">
+            {% if row.finding_tone == 'critical' %}
+              <span class="px-2.5 py-0.5 rounded-sm bg-critical-container text-on-critical-container font-label text-label-sm">{{ row.finding }}</span>
+            {% elif row.finding_tone == 'warning' %}
+              <span class="px-2.5 py-0.5 rounded-sm bg-warning-container text-on-warning-container font-label text-label-sm">{{ row.finding }}</span>
+            {% else %}
+              <span class="px-2.5 py-0.5 rounded-sm bg-success-container text-on-success-container font-label text-label-sm">{{ row.finding }}</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <div data-state-panel="loading" class="hidden">{{ loading_state(rows=5) }}</div>
+  <div data-state-panel="empty" class="hidden">{{ empty_state(title='No fuzzing payloads executed', description='Select an endpoint and parameter, then launch a controlled fuzz job.', icon='bolt') }}</div>
+  <div data-state-panel="error" class="hidden">{{ error_state(title='Fuzzer telemetry error', description='Unable to read fuzzing results dataset.') }}</div>
+</section>
+{% endblock %}

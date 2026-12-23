@@ -1,0 +1,104 @@
+{% extends "base.html" %}
+{% from "partials/components.html" import method_pill, empty_state, loading_state, error_state %}
+
+{% block title %}Request History{% endblock %}
+
+{% block content %}
+<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+  <div>
+    <div class="flex flex-wrap items-center gap-3">
+      <h1 class="font-headline text-headline-lg text-on-surface">Request History</h1>
+      <select data-state-switcher aria-label="Telemetry display state" class="px-2 py-0.5 rounded-sm bg-surface-input border border-border-subtle font-mono text-mono-sm text-on-surface-muted focus:border-primary focus:ring-1 focus:ring-primary">
+        <option value="populated" selected>State: Live</option>
+        <option value="loading">State: Loading</option>
+        <option value="empty">State: Empty</option>
+        <option value="error">State: Error</option>
+      </select>
+    </div>
+    <p class="font-body text-body-md text-on-surface-muted mt-1">Captured HTTP proxy traffic with Burp-style side-by-side request/response inspection and replay.</p>
+  </div>
+  <button id="replay-request-btn" type="button" class="inline-flex items-center gap-gutter-sm px-4 py-2 rounded bg-primary text-on-primary font-label text-label-lg hover:opacity-90 transition-opacity duration-state-change shrink-0">
+    <span class="material-symbols-outlined text-[18px]" aria-hidden="true">replay</span>
+    <span>Replay Request</span>
+  </button>
+</div>
+
+<!-- Captured Traffic Table -->
+<section class="bg-surface-card border border-border-subtle rounded-md overflow-hidden" data-state-region="history-table">
+  <div data-state-panel="populated" class="overflow-x-auto">
+    <table data-component-type="table" data-component-variant="table-selectable" class="w-full text-left border-collapse">
+      <thead>
+        <tr class="border-b border-border-subtle bg-surface-elevated">
+          <th scope="col" class="px-4 py-3 text-on-surface-muted font-label text-label-sm uppercase">Method</th>
+          <th scope="col" class="px-4 py-3 text-on-surface-muted font-label text-label-sm uppercase">Endpoint URL</th>
+          <th scope="col" class="px-4 py-3 text-on-surface-muted font-label text-label-sm uppercase">Status</th>
+          <th scope="col" class="px-4 py-3 text-on-surface-muted font-label text-label-sm uppercase">Time</th>
+          <th scope="col" class="px-4 py-3 text-on-surface-muted font-label text-label-sm uppercase">Size</th>
+          <th scope="col" class="px-4 py-3 text-on-surface-muted font-label text-label-sm uppercase">Auth Context</th>
+          <th scope="col" class="px-4 py-3 text-on-surface-muted font-label text-label-sm uppercase">Timestamp</th>
+        </tr>
+      </thead>
+      <tbody id="history-tbody" class="divide-y divide-border-subtle text-body-sm">
+        {% for r in data.requests %}
+        <tr data-req-id="{{ r.id }}" tabindex="0" class="cursor-pointer {{ 'bg-primary-container/20' if loop.first else 'hover:bg-surface-elevated/50' }} transition-colors duration-state-change">
+          <td class="px-4 py-2.5">{{ method_pill(r.method) }}</td>
+          <td class="px-4 py-2.5 font-mono text-mono-sm text-on-surface">{{ r.url }}</td>
+          <td class="px-4 py-2.5 font-mono tabular-nums {{ 'text-on-success-container' if r.status_tone == 'success' else 'text-on-warning-container' }}">{{ r.status }}</td>
+          <td class="px-4 py-2.5 font-mono text-on-surface-muted tabular-nums">{{ r.duration }}</td>
+          <td class="px-4 py-2.5 font-mono text-on-surface-muted tabular-nums">{{ r.size }}</td>
+          <td class="px-4 py-2.5 {{ 'text-critical-text' if r.auth_highlight else 'text-on-surface' }}">{{ r.auth_context }}</td>
+          <td class="px-4 py-2.5 font-mono text-on-surface-muted tabular-nums">{{ r.timestamp }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <div data-state-panel="loading" class="hidden">{{ loading_state(rows=4) }}</div>
+  <div data-state-panel="empty" class="hidden">{{ empty_state(title='No proxy traffic captured', description='Route API client requests through OWASP ZAP or trigger a scan to inspect HTTP traffic.', icon='http') }}</div>
+  <div data-state-panel="error" class="hidden">{{ error_state(title='History telemetry error', description='Unable to read captured request log.') }}</div>
+</section>
+
+<!-- Two-Panel Inspector: LEFT Request | RIGHT Response -->
+{% set active_req = data.requests[0] %}
+<section class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+  <!-- LEFT: HTTP Request -->
+  <article class="bg-surface-card border border-border-subtle rounded-md overflow-hidden flex flex-col">
+    <header class="px-4 py-3 bg-surface-elevated border-b border-border-subtle flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2 shrink-0">
+        <span class="font-headline text-title-md text-on-surface">HTTP Request</span>
+        <span id="req-pane-method" class="px-2 py-0.5 rounded-sm bg-secondary-container text-on-secondary-container font-mono text-mono-sm">{{ active_req.method }}</span>
+      </div>
+      <div class="flex items-center gap-1 shrink-0" role="tablist" aria-label="Request view mode">
+        <button type="button" data-pane-tab="request:json" class="px-2.5 py-1 rounded-sm bg-surface-card text-on-surface font-label text-label-sm">JSON</button>
+        <button type="button" data-pane-tab="request:headers" class="px-2.5 py-1 rounded-sm text-on-surface-muted hover:text-on-surface font-label text-label-sm">Headers</button>
+        <button type="button" data-pane-tab="request:raw" class="px-2.5 py-1 rounded-sm text-on-surface-muted hover:text-on-surface font-label text-label-sm">Raw</button>
+      </div>
+    </header>
+    <div class="p-4 flex flex-col gap-3">
+      <div id="req-pane-line" class="font-mono text-mono-sm text-secondary bg-surface-input border border-border-subtle rounded px-3 py-2 break-all">{{ active_req.request_line }}</div>
+      <pre id="req-pane-body" class="p-3 rounded bg-surface-input border border-border-subtle font-mono text-mono-sm text-on-surface overflow-x-auto leading-relaxed">{{ active_req.request_body }}</pre>
+    </div>
+  </article>
+
+  <!-- RIGHT: HTTP Response -->
+  <article class="bg-surface-card border border-border-subtle rounded-md overflow-hidden flex flex-col">
+    <header class="px-4 py-3 bg-surface-elevated border-b border-border-subtle flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2 shrink-0">
+        <span class="font-headline text-title-md text-on-surface">HTTP Response</span>
+        <span id="res-pane-status" class="px-2 py-0.5 rounded-sm bg-success-container text-on-success-container font-mono text-mono-sm tabular-nums">{{ active_req.status }} · {{ active_req.duration }}</span>
+      </div>
+      <div class="flex items-center gap-1 shrink-0" role="tablist" aria-label="Response view mode">
+        <button type="button" data-pane-tab="response:json" class="px-2.5 py-1 rounded-sm bg-surface-card text-on-surface font-label text-label-sm">JSON</button>
+        <button type="button" data-pane-tab="response:headers" class="px-2.5 py-1 rounded-sm text-on-surface-muted hover:text-on-surface font-label text-label-sm">Headers</button>
+        <button type="button" data-pane-tab="response:raw" class="px-2.5 py-1 rounded-sm text-on-surface-muted hover:text-on-surface font-label text-label-sm">Raw</button>
+      </div>
+    </header>
+    <div class="p-4 flex flex-col gap-3">
+      <div id="res-pane-line" class="font-mono text-mono-sm text-on-success-container bg-surface-input border border-border-subtle rounded px-3 py-2 break-all">{{ active_req.response_line }}</div>
+      <pre id="res-pane-body" class="p-3 rounded bg-surface-input border border-border-subtle font-mono text-mono-sm text-on-surface overflow-x-auto leading-relaxed">{{ active_req.response_body }}</pre>
+    </div>
+  </article>
+</section>
+
+<script id="history-data-json" type="application/json">{{ data|tojson }}</script>
+{% endblock %}

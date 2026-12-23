@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Operator Access — ApiRift Next-Gen Pentest Suite</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'surface-base': '#0B1120',
+        'surface-sidebar': '#111827',
+        'surface-card': '#172033',
+        'surface-elevated': '#1E293B',
+        'surface-input': '#0F172A',
+        'on-surface': '#F8FAFC',
+        'on-surface-muted': '#94A3B8',
+        'on-surface-subtle': '#8B90A4',
+        'primary-text': '#81AAFF',
+        'critical-text': '#FF8982',
+        'border-subtle': '#263248',
+        'border-strong': '#334155',
+        'primary': '#3B82F6',
+        'on-primary': '#0B1120',
+        'primary-container': '#002E6A',
+        'on-primary-container': '#D8E2FF',
+        'secondary': '#06B6D4',
+        'on-secondary': '#001F26',
+        'secondary-container': '#003640',
+        'on-secondary-container': '#ACEDFF',
+        'success': '#22C55E',
+        'on-success': '#002109',
+        'success-container': '#003915',
+        'on-success-container': '#6BFF8F',
+        'warning': '#F59E0B',
+        'on-warning': '#2A1700',
+        'warning-container': '#472A00',
+        'on-warning-container': '#FFDDB8',
+        'critical': '#EF4444',
+        'on-critical': '#0B1120',
+        'critical-container': '#410004',
+        'on-critical-container': '#FFDAD7',
+        'error': '#EF4444',
+        'on-error': '#0B1120',
+        'outline': '#334155',
+        'outline-variant': '#263248',
+      },
+      fontFamily: {
+        'display': ['"Red Hat Display"', 'sans-serif'],
+        'headline': ['"Red Hat Display"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Source Code Pro"', 'monospace'],
+      },
+    },
+  },
+};
+</script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Red+Hat+Display:wght@600;700&family=Source+Code+Pro:wght@400;500;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body class="bg-surface-base text-on-surface font-body antialiased min-h-screen flex items-center justify-center p-4 sm:p-6">
+  <main class="w-full max-w-md bg-surface-card border border-border-subtle rounded-md overflow-hidden">
+    <!-- Brand Header -->
+    <div class="px-6 py-5 bg-surface-sidebar border-b border-border-subtle flex items-center gap-3">
+      <div class="w-10 h-10 rounded bg-primary-container border border-primary/40 flex items-center justify-center shrink-0">
+        <span class="material-symbols-outlined text-[22px] text-primary-text" aria-hidden="true">security</span>
+      </div>
+      <div>
+        <h1 class="font-headline text-lg font-semibold text-on-surface tracking-tight">NEXT-GEN PENTEST</h1>
+        <p id="auth-page-subtitle" class="font-body text-xs text-on-surface-muted">Create your operator account</p>
+      </div>
+    </div>
+
+    <!-- Create Account View -->
+    <form id="page-create-form" novalidate class="p-6 flex flex-col gap-4">
+      <div class="flex flex-col gap-1.5">
+        <label for="create-name" class="font-label text-[13px] font-semibold text-on-surface">Full Name</label>
+        <input id="create-name" type="text" autocomplete="name" placeholder="Enter your full name" aria-describedby="create-name-error" class="w-full px-3 py-2 rounded bg-surface-input border border-border-strong text-on-surface font-body text-[13px] placeholder:text-on-surface-subtle focus:border-primary focus:ring-1 focus:ring-primary">
+        <p id="create-name-error" class="hidden font-body text-xs text-critical-text" role="alert"></p>
+      </div>
+
+      <div class="flex flex-col gap-1.5">
+        <label for="create-email" class="font-label text-[13px] font-semibold text-on-surface">Email</label>
+        <input id="create-email" type="email" autocomplete="email" placeholder="you@example.com" aria-describedby="create-email-error" class="w-full px-3 py-2 rounded bg-surface-input border border-border-strong text-on-surface font-body text-[13px] placeholder:text-on-surface-subtle focus:border-primary focus:ring-1 focus:ring-primary">
+        <p id="create-email-error" class="hidden font-body text-xs text-critical-text" role="alert"></p>
+      </div>
+
+      <div class="flex flex-col gap-1.5">
+        <label for="create-password" class="font-label text-[13px] font-semibold text-on-surface">Passphrase <span class="text-on-surface-muted font-normal">(min 12 characters)</span></label>
+        <div class="relative flex items-center">
+          <input id="create-password" type="password" autocomplete="new-password" placeholder="At least 12 characters" aria-describedby="create-password-error" class="w-full pl-3 pr-10 py-2 rounded bg-surface-input border border-border-strong text-on-surface font-mono text-[12px] placeholder:text-on-surface-subtle focus:border-primary focus:ring-1 focus:ring-primary">
+          <button type="button" data-toggle-passphrase="create-password" aria-label="Show passphrase" class="absolute right-2 p-1 rounded text-on-surface-muted hover:text-on-surface">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">visibility</span>
+          </button>
+        </div>
+        <p id="create-password-error" class="hidden font-body text-xs text-critical-text" role="alert"></p>
+      </div>
+
+      <div class="flex flex-col gap-1.5">
+        <label for="create-confirm-password" class="font-label text-[13px] font-semibold text-on-surface">Confirm Passphrase</label>
+        <div class="relative flex items-center">
+          <input id="create-confirm-password" type="password" autocomplete="new-password" placeholder="Re-enter passphrase" aria-describedby="create-confirm-error" class="w-full pl-3 pr-10 py-2 rounded bg-surface-input border border-border-strong text-on-surface font-mono text-[12px] placeholder:text-on-surface-subtle focus:border-primary focus:ring-1 focus:ring-primary">
+          <button type="button" data-toggle-passphrase="create-confirm-password" aria-label="Show confirm passphrase" class="absolute right-2 p-1 rounded text-on-surface-muted hover:text-on-surface">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">visibility</span>
+          </button>
+        </div>
+        <p id="create-confirm-error" class="hidden font-body text-xs text-critical-text" role="alert"></p>
+      </div>
+
+      <p id="page-create-notice" class="hidden px-3 py-2 rounded bg-warning-container/40 border border-warning/30 text-xs text-on-warning-container" role="status"></p>
+
+      <div class="pt-1 flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-3">
+        <a href="{{ url_for('dashboard.overview') }}" data-back-to-dashboard class="text-center px-4 py-2 rounded bg-surface-elevated border border-border-strong font-label text-[13px] font-semibold text-on-surface hover:bg-surface-input">Back to Dashboard</a>
+        <button type="submit" class="px-5 py-2 rounded bg-primary text-on-primary font-label text-[13px] font-semibold hover:opacity-90">Create Account</button>
+      </div>
+
+      <p class="pt-2 border-t border-border-subtle text-center font-body text-xs text-on-surface-muted">
+        Already have an account?
+        <button type="button" id="switch-to-signin-btn" class="font-label font-semibold text-primary-text hover:underline ml-1">Sign In</button>
+      </p>
+    </form>
+
+    <!-- Sign In View -->
+    <form id="page-login-form" novalidate class="hidden p-6 flex-col gap-4">
+      <div class="flex flex-col gap-1.5">
+        <label for="page-login-email" class="font-label text-[13px] font-semibold text-on-surface">Email</label>
+        <input id="page-login-email" type="email" autocomplete="email" placeholder="you@example.com" aria-describedby="signin-email-error" class="w-full px-3 py-2 rounded bg-surface-input border border-border-strong text-on-surface font-body text-[13px] placeholder:text-on-surface-subtle focus:border-primary focus:ring-1 focus:ring-primary">
+        <p id="signin-email-error" class="hidden font-body text-xs text-critical-text" role="alert"></p>
+      </div>
+
+      <div class="flex flex-col gap-1.5">
+        <label for="page-login-password" class="font-label text-[13px] font-semibold text-on-surface">Passphrase</label>
+        <div class="relative flex items-center">
+          <input id="page-login-password" type="password" autocomplete="current-password" placeholder="Enter passphrase" aria-describedby="signin-password-error" class="w-full pl-3 pr-10 py-2 rounded bg-surface-input border border-border-strong text-on-surface font-mono text-[12px] placeholder:text-on-surface-subtle focus:border-primary focus:ring-1 focus:ring-primary">
+          <button type="button" data-toggle-passphrase="page-login-password" aria-label="Show passphrase" class="absolute right-2 p-1 rounded text-on-surface-muted hover:text-on-surface">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">visibility</span>
+          </button>
+        </div>
+        <p id="signin-password-error" class="hidden font-body text-xs text-critical-text" role="alert"></p>
+      </div>
+
+      <p id="page-login-notice" class="hidden px-3 py-2 rounded bg-warning-container/40 border border-warning/30 text-xs text-on-warning-container" role="status"></p>
+
+      <div class="pt-1 flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-3">
+        <a href="{{ url_for('dashboard.overview') }}" data-back-to-dashboard class="text-center px-4 py-2 rounded bg-surface-elevated border border-border-strong font-label text-[13px] font-semibold text-on-surface hover:bg-surface-input">Back to Dashboard</a>
+        <button type="submit" class="px-5 py-2 rounded bg-primary text-on-primary font-label text-[13px] font-semibold hover:opacity-90">Sign In</button>
+      </div>
+
+      <p class="pt-2 border-t border-border-subtle text-center font-body text-xs text-on-surface-muted">
+        New here?
+        <button type="button" id="switch-to-create-btn" class="font-label font-semibold text-primary-text hover:underline ml-1">Create Account</button>
+      </p>
+    </form>
+  </main>
+
+  <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>

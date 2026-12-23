@@ -1,0 +1,168 @@
+{% extends "base.html" %}
+{% from "partials/components.html" import badge, status_dot, empty_state, loading_state, error_state %}
+
+{% block title %}Target Management{% endblock %}
+
+{% block content %}
+<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+  <div>
+    <div class="flex flex-wrap items-center gap-3">
+      <h1 class="font-headline text-headline-lg text-on-surface">Target Management</h1>
+    </div>
+    <p class="font-body text-body-md text-on-surface-muted mt-1">Register authorized API targets, define domain boundaries, and enforce safe rate limits.</p>
+  </div>
+  <button id="add-target-btn" data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" type="button" class="inline-flex items-center justify-center gap-gutter-sm px-4 py-2.5 rounded bg-primary text-on-primary font-label text-label-lg hover:opacity-90 transition-opacity duration-state-change shrink-0">
+    <span class="material-symbols-outlined text-[18px]" aria-hidden="true">add</span>
+    <span>Add New Target</span>
+  </button>
+</div>
+
+<!-- Registered Targets Selector Strip -->
+<section id="targets-strip" aria-label="Registered Targets" class="grid grid-cols-1 md:grid-cols-3 gap-4">
+  {% for t in data.targets %}
+  <button type="button" data-target-card="{{ t.id }}" class="text-left bg-surface-card border {{ 'border-primary' if loop.first else 'border-border-subtle hover:border-border-strong' }} rounded-md p-4 flex flex-col gap-2 transition-colors duration-state-change">
+    <div class="flex items-center justify-between gap-2 w-full">
+      <span class="font-title text-title-md text-on-surface">{{ t.name }}</span>
+      {{ badge(t.status, tone=t.status_tone) }}
+    </div>
+    <p class="font-mono text-mono-sm {{ 'text-secondary' if loop.first else 'text-on-surface-muted' }} truncate w-full">{{ t.base_url }}</p>
+    <div class="flex items-center justify-between text-body-sm text-on-surface-muted pt-1 w-full">
+      <span>{{ t.environment }}</span>
+      <span class="font-mono tabular-nums">{{ t.rate_limit }} req/s</span>
+    </div>
+  </button>
+  {% endfor %}
+</section>
+
+<!-- Target Details & Authorized Scope Configuration -->
+{% set active_target = data.targets[0] %}
+<section class="grid grid-cols-1 xl:grid-cols-12 gap-6">
+  <!-- Target Details Card -->
+  <article class="xl:col-span-6 bg-surface-card border border-border-subtle rounded-md p-6 flex flex-col gap-5">
+    <header class="flex items-center justify-between border-b border-border-subtle pb-4">
+      <div>
+        <h2 class="font-headline text-headline-md text-on-surface">Target Details</h2>
+        <p class="font-body text-body-sm text-on-surface-muted">Core application profile and environment classification.</p>
+      </div>
+      <span id="target-scope-badge" class="px-2.5 py-1 rounded-sm bg-success-container text-on-success-container font-label text-label-sm">{{ active_target.scope_badge }}</span>
+    </header>
+
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      <label class="flex flex-col gap-gutter-xs">
+        <span class="font-label text-label-lg text-on-surface">Target Name</span>
+        <input id="target-name-input" type="text" value="{{ active_target.name }}" class="w-full px-3 py-2 rounded bg-surface-input border border-border-strong text-on-surface font-body text-body-sm focus:border-primary focus:ring-1 focus:ring-primary">
+      </label>
+
+      <label class="flex flex-col gap-gutter-xs">
+        <span class="font-label text-label-lg text-on-surface">Environment</span>
+        <select id="target-env-select" class="w-full px-3 py-2 rounded bg-surface-input border border-border-strong text-on-surface font-body text-body-sm focus:border-primary focus:ring-1 focus:ring-primary">
+          <option value="Development" {% if active_target.environment == 'Development' %}selected{% endif %}>Development</option>
+          <option value="Staging" {% if active_target.environment == 'Staging' %}selected{% endif %}>Staging</option>
+          <option value="Production (Read-Only)" {% if 'Production' in active_target.environment %}selected{% endif %}>Production (Read-Only)</option>
+        </select>
+      </label>
+    </div>
+
+    <label class="flex flex-col gap-gutter-xs">
+      <span class="font-label text-label-lg text-on-surface">Base URL</span>
+      <input id="target-url-input" type="url" value="{{ active_target.base_url }}" class="w-full px-3 py-2 rounded bg-surface-input border border-border-strong text-on-surface font-mono text-mono-sm focus:border-primary focus:ring-1 focus:ring-primary">
+    </label>
+
+    <label class="flex flex-col gap-gutter-xs">
+      <span class="font-label text-label-lg text-on-surface">Target Description</span>
+      <textarea id="target-desc-input" rows="3" class="w-full px-3 py-2 rounded bg-surface-input border border-border-strong text-on-surface font-body text-body-sm focus:border-primary focus:ring-1 focus:ring-primary">{{ active_target.description }}</textarea>
+    </label>
+
+    <div class="flex items-center justify-between pt-2 border-t border-border-subtle">
+      <span class="font-body text-body-sm text-on-surface-muted">Target Status</span>
+      <div class="flex items-center gap-2">
+        <span id="target-status-dot" class="w-2.5 h-2.5 rounded-full bg-success"></span>
+        <span id="target-status-text" class="font-label text-label-lg text-on-surface">Authorized for Active Testing</span>
+      </div>
+    </div>
+  </article>
+
+  <!-- Authorized Scope Configuration Panel -->
+  <article class="xl:col-span-6 bg-surface-card border border-border-subtle rounded-md p-6 flex flex-col gap-5">
+    <header class="flex items-center justify-between border-b border-border-subtle pb-4">
+      <div>
+        <h2 class="font-headline text-headline-md text-on-surface">Authorized Scope Configuration</h2>
+        <p class="font-body text-body-sm text-on-surface-muted">Strict allowlists, excluded destructive paths, and rate-limit guardrails.</p>
+      </div>
+      <span class="material-symbols-outlined text-[20px] text-secondary" aria-hidden="true">shield_lock</span>
+    </header>
+
+    <div>
+      <p class="font-label text-label-lg text-on-surface mb-2">Allowed Domains (In-Scope)</p>
+      <div id="allowed-domains-list" class="flex flex-wrap gap-2">
+        {% for d in active_target.allowed_domains %}
+        <span class="px-2.5 py-1 rounded-sm bg-secondary-container text-on-secondary-container font-mono text-mono-sm">{{ d }}</span>
+        {% endfor %}
+        <button id="add-domain-btn" type="button" class="px-2.5 py-1 rounded-sm bg-surface-elevated border border-border-strong text-on-surface-muted hover:text-on-surface font-label text-label-sm">+ Add Domain</button>
+      </div>
+    </div>
+
+    <div>
+      <p class="font-label text-label-lg text-on-surface mb-2">Excluded Paths (Out-of-Scope / Never Test)</p>
+      <div id="excluded-paths-list" class="bg-surface-input border border-border-subtle rounded p-3 flex flex-col gap-1.5 font-mono text-mono-sm text-critical-text">
+        {% for p in active_target.excluded_paths %}
+        <span>{{ p }}</span>
+        {% endfor %}
+      </div>
+    </div>
+
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      <label class="flex flex-col gap-gutter-xs">
+        <span class="font-label text-label-lg text-on-surface">Rate Limit (Requests / Sec)</span>
+        <input id="target-rate-input" type="number" min="1" max="100" value="{{ active_target.rate_limit }}" class="w-full px-3 py-2 rounded bg-surface-input border border-border-strong text-on-surface font-mono text-mono-sm tabular-nums">
+      </label>
+
+      <label class="flex flex-col gap-gutter-xs">
+        <span class="font-label text-label-lg text-on-surface">Max Concurrent Threads</span>
+        <input id="target-threads-input" type="number" min="1" max="32" value="{{ active_target.max_threads }}" class="w-full px-3 py-2 rounded bg-surface-input border border-border-strong text-on-surface font-mono text-mono-sm tabular-nums">
+      </label>
+    </div>
+
+    <div class="pt-3 border-t border-border-subtle flex items-center justify-end gap-3">
+      <button id="validate-scope-btn" type="button" class="px-4 py-2 rounded bg-surface-elevated border border-border-strong text-on-surface font-label text-label-lg hover:bg-surface-input transition-colors duration-state-change">Validate Scope</button>
+      <button id="save-target-btn" type="button" class="px-4 py-2 rounded bg-primary text-on-primary font-label text-label-lg hover:opacity-90 transition-opacity duration-state-change">Save Target Policy</button>
+    </div>
+  </article>
+</section>
+
+<!-- Add Target Modal -->
+<div id="add-target-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-surface-base/80 p-4" role="dialog" aria-modal="true" aria-labelledby="add-target-title">
+  <div class="w-full max-w-md bg-surface-card border border-border-strong rounded-md overflow-hidden">
+    <div class="px-5 py-4 bg-surface-elevated border-b border-border-subtle flex items-center justify-between">
+      <h2 id="add-target-title" class="font-headline text-headline-md text-on-surface">Register Authorized Target</h2>
+      <button type="button" data-close-modal="add-target-modal" aria-label="Close modal" class="p-1 rounded text-on-surface-muted hover:text-on-surface">
+        <span class="material-symbols-outlined text-[18px]" aria-hidden="true">close</span>
+      </button>
+    </div>
+    <form id="add-target-form" class="p-5 flex flex-col gap-4">
+      <label class="flex flex-col gap-gutter-xs">
+        <span class="font-label text-label-lg text-on-surface">Target Name</span>
+        <input id="new-target-name" type="text" required placeholder="e.g. Treasury Settlement API" class="w-full px-3 py-2 rounded bg-surface-input border border-border-strong text-on-surface font-body text-body-sm">
+      </label>
+      <label class="flex flex-col gap-gutter-xs">
+        <span class="font-label text-label-lg text-on-surface">Base URL</span>
+        <input id="new-target-url" type="url" required placeholder="https://staging-treasury.acme-fintech.internal" class="w-full px-3 py-2 rounded bg-surface-input border border-border-strong text-on-surface font-mono text-mono-sm">
+      </label>
+      <label class="flex flex-col gap-gutter-xs">
+        <span class="font-label text-label-lg text-on-surface">Environment</span>
+        <select id="new-target-env" class="w-full px-3 py-2 rounded bg-surface-input border border-border-strong text-on-surface font-body text-body-sm">
+          <option>Staging</option>
+          <option>Development</option>
+          <option>Production (Read-Only)</option>
+        </select>
+      </label>
+      <div class="pt-2 flex items-center justify-end gap-3">
+        <button type="button" data-close-modal="add-target-modal" class="px-4 py-2 rounded bg-surface-elevated border border-border-strong font-label text-label-lg text-on-surface">Cancel</button>
+        <button type="submit" class="px-4 py-2 rounded bg-primary text-on-primary font-label text-label-lg">Register Target</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script id="targets-data-json" type="application/json">{{ data|tojson }}</script>
+{% endblock %}

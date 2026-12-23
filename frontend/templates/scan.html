@@ -1,0 +1,203 @@
+{% extends "base.html" %}
+{% from "partials/components.html" import confidence_badge, code_block, empty_state, loading_state, error_state %}
+
+{% block title %}BOLA / IDOR Scanner{% endblock %}
+
+{% block content %}
+<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+  <div>
+    <div class="flex flex-wrap items-center gap-3">
+      <h1 class="font-headline text-headline-lg text-on-surface">BOLA / IDOR Scanner</h1>
+      <select data-state-switcher aria-label="Telemetry display state" class="px-2 py-0.5 rounded-sm bg-surface-input border border-border-subtle font-mono text-mono-sm text-on-surface-muted focus:border-primary focus:ring-1 focus:ring-primary">
+        <option value="populated" selected>State: Live</option>
+        <option value="loading">State: Loading</option>
+        <option value="empty">State: Empty</option>
+        <option value="error">State: Error</option>
+      </select>
+    </div>
+    <p class="font-body text-body-md text-on-surface-muted mt-1">Differential response &amp; ownership verification across User A, User B, and unauthenticated contexts.</p>
+  </div>
+  <button id="start-bola-scan-btn" type="button" class="inline-flex items-center gap-gutter-sm px-4 py-2.5 rounded bg-primary text-on-primary font-label text-label-lg hover:opacity-90 transition-opacity duration-state-change shrink-0">
+    <span class="material-symbols-outlined text-[18px]" aria-hidden="true">play_arrow</span>
+    <span>Start Authorization Test</span>
+  </button>
+</div>
+
+<!-- Authorized scope only notice -->
+<div class="px-4 py-2.5 rounded-md bg-surface-card border border-border-subtle flex items-center justify-between gap-3 text-body-sm">
+  <span class="flex items-center gap-2 text-on-surface-muted">
+    <span class="material-symbols-outlined text-[18px] text-secondary" aria-hidden="true">verified_user</span>
+    <span><strong class="text-on-surface">Authorized scope only:</strong> {{ data.scope_notice }}</span>
+  </span>
+  <span id="bola-progress-inline" class="font-mono text-mono-sm text-on-secondary-container tabular-nums shrink-0">Ready</span>
+</div>
+
+<!-- Configuration & Ownership Mapping -->
+<section class="grid grid-cols-1 xl:grid-cols-12 gap-6">
+  <!-- Scan Configuration Panel -->
+  <article class="xl:col-span-7 bg-surface-card border border-border-subtle rounded-md p-5 flex flex-col gap-4">
+    <h2 class="font-headline text-headline-md text-on-surface">Scan Configuration</h2>
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      <label class="flex flex-col gap-gutter-xs sm:col-span-2">
+        <span class="font-label text-label-lg text-on-surface">Target Endpoint</span>
+        <select id="bola-endpoint-select" class="w-full px-3 py-2 rounded bg-surface-input border border-border-strong text-on-surface font-mono text-mono-sm">
+          {% for ep in data.endpoints %}
+          <option {% if ep == data.config.selected_endpoint %}selected{% endif %}>{{ ep }}</option>
+          {% endfor %}
+        </select>
+      </label>
+
+      <label class="flex flex-col gap-gutter-xs">
+        <span class="font-label text-label-lg text-on-surface">User A Context</span>
+        <select class="w-full px-3 py-2 rounded bg-surface-input border border-border-strong text-on-surface font-body text-body-sm">
+          <option>{{ data.config.user_a }}</option>
+        </select>
+      </label>
+
+      <label class="flex flex-col gap-gutter-xs">
+        <span class="font-label text-label-lg text-on-surface">User B Context</span>
+        <select class="w-full px-3 py-2 rounded bg-surface-input border border-border-strong text-on-surface font-body text-body-sm">
+          <option>{{ data.config.user_b }}</option>
+        </select>
+      </label>
+
+      <label class="flex flex-col gap-gutter-xs">
+        <span class="font-label text-label-lg text-on-surface">Object Identifier Parameter</span>
+        <input type="text" value="{{ data.config.id_param }}" class="w-full px-3 py-2 rounded bg-surface-input border border-border-strong text-on-surface font-mono text-mono-sm">
+      </label>
+
+      <label class="flex flex-col gap-gutter-xs">
+        <span class="font-label text-label-lg text-on-surface">Known Test Resources</span>
+        <input type="text" value="{{ data.config.known_resources }}" class="w-full px-3 py-2 rounded bg-surface-input border border-border-strong text-on-surface font-mono text-mono-sm">
+      </label>
+    </div>
+  </article>
+
+  <!-- Resource Ownership Visualization -->
+  <article class="xl:col-span-5 bg-surface-card border border-border-subtle rounded-md p-5 flex flex-col justify-between gap-4">
+    <div class="flex items-center justify-between gap-2">
+      <h2 class="font-headline text-label-lg text-on-surface">Resource Ownership Mapping</h2>
+      <span class="font-mono text-mono-sm text-secondary shrink-0">Semantic Diff</span>
+    </div>
+    <div class="flex flex-col gap-3">
+      {% for m in data.ownership_mapping %}
+      <div class="p-3 rounded bg-surface-input border border-border-subtle flex items-center justify-between gap-2">
+        <div class="min-w-0">
+          <p class="font-label text-label-lg text-on-surface">{{ m.actor }}</p>
+          <p class="font-mono text-mono-sm text-on-surface-muted truncate">{{ m.owns }}</p>
+        </div>
+        <span class="material-symbols-outlined text-[20px] {{ 'text-primary-text' if m.tone == 'primary' else 'text-secondary' }}" aria-hidden="true">arrow_forward</span>
+        <span class="px-2.5 py-1 rounded-sm {{ 'bg-primary-container text-on-primary-container' if m.tone == 'primary' else 'bg-secondary-container text-on-secondary-container' }} font-mono text-mono-sm shrink-0">{{ m.tenant }}</span>
+      </div>
+      {% endfor %}
+    </div>
+    <p class="font-body text-body-sm text-on-surface-muted">Verdicts separate <strong class="text-on-surface">Confirmed</strong>, <strong class="text-on-surface">Restricted/Denied</strong>, and <strong class="text-on-surface">Inconclusive</strong> by comparing JSON schema keys and PII leakage—never HTTP status codes alone.</p>
+  </article>
+</section>
+
+<!-- Authorization Testing Matrix -->
+<section class="bg-surface-card border border-border-subtle rounded-md overflow-hidden" data-state-region="bola-matrix">
+  <div class="px-5 py-4 border-b border-border-subtle flex flex-wrap items-center justify-between gap-3">
+    <div class="flex flex-wrap items-center gap-3">
+      <h2 class="font-headline text-headline-md text-on-surface">Authorization Testing Matrix</h2>
+      <!-- User A / User B Context Filter Toggle -->
+      <div class="inline-flex items-center rounded bg-surface-input border border-border-subtle p-0.5" role="group" aria-label="Filter matrix by actor">
+        <button type="button" data-actor-filter="all" class="px-2.5 py-1 rounded-sm bg-primary text-on-primary font-label text-label-sm">All Actors</button>
+        <button type="button" data-actor-filter="User A" class="px-2.5 py-1 rounded-sm text-on-surface-muted hover:text-on-surface font-label text-label-sm">User A</button>
+        <button type="button" data-actor-filter="User B" class="px-2.5 py-1 rounded-sm text-on-surface-muted hover:text-on-surface font-label text-label-sm">User B</button>
+        <button type="button" data-actor-filter="None" class="px-2.5 py-1 rounded-sm text-on-surface-muted hover:text-on-surface font-label text-label-sm">Unauth</button>
+      </div>
+    </div>
+    <div class="flex flex-wrap items-center gap-2 text-label-sm font-label tabular-nums">
+      <span class="px-2.5 py-0.5 rounded-sm bg-critical-container text-on-critical-container">Confirmed BOLA: {{ data.summary.confirmed }}</span>
+      <span class="px-2.5 py-0.5 rounded-sm bg-success-container text-on-success-container">Restricted: {{ data.summary.restricted }}</span>
+      <span class="px-2.5 py-0.5 rounded-sm bg-warning-container text-on-warning-container">Inconclusive: {{ data.summary.inconclusive }}</span>
+    </div>
+  </div>
+  <div data-state-panel="populated" class="overflow-x-auto">
+    <table data-component-type="table" data-component-variant="table-interactive" class="w-full text-left border-collapse">
+      <thead>
+        <tr class="border-b border-border-subtle bg-surface-elevated">
+          <th scope="col" class="px-4 py-3 text-on-surface-muted font-label text-label-sm uppercase">Test Case</th>
+          <th scope="col" class="px-4 py-3 text-on-surface-muted font-label text-label-sm uppercase">Account</th>
+          <th scope="col" class="px-4 py-3 text-on-surface-muted font-label text-label-sm uppercase">Resource Owner</th>
+          <th scope="col" class="px-4 py-3 text-on-surface-muted font-label text-label-sm uppercase">Signal / Evidence</th>
+          <th scope="col" class="px-4 py-3 text-on-surface-muted font-label text-label-sm uppercase">Result</th>
+          <th scope="col" class="px-4 py-3 text-on-surface-muted font-label text-label-sm uppercase text-right">Diff</th>
+        </tr>
+      </thead>
+      <tbody id="bola-matrix-tbody" class="divide-y divide-border-subtle text-body-sm">
+        {% for row in data.matrix %}
+        <tr data-actor="{{ row.account }}" class="{{ 'bg-critical-container/20' if row.row_highlight else 'hover:bg-surface-elevated/50' }} transition-colors duration-state-change">
+          <td class="px-4 py-3 {{ 'font-medium text-on-surface' if row.row_highlight else 'text-on-surface' }}">{{ row.test_case }}</td>
+          <td class="px-4 py-3 font-mono text-mono-sm {{ 'text-on-surface' if row.row_highlight else 'text-on-surface-muted' }}">{{ row.account }}</td>
+          <td class="px-4 py-3 font-mono text-mono-sm {{ 'text-secondary' if row.row_highlight else 'text-on-surface-muted' }}">{{ row.resource_owner }}</td>
+          <td class="px-4 py-3 font-mono text-mono-sm {{ 'text-critical-text' if row.row_highlight else ('text-on-warning-container' if row.result == 'Inconclusive' else ('text-on-success-container' if row.result == 'Restricted' else 'text-on-surface-muted')) }}">{{ row.signal }}</td>
+          <td class="px-4 py-3">
+            {% if row.result == 'Expected Allow' %}
+              <span class="px-2.5 py-0.5 rounded-sm bg-surface-elevated text-on-surface font-label text-label-sm">{{ row.result }}</span>
+            {% else %}
+              {{ confidence_badge(row.result) }}
+            {% endif %}
+          </td>
+          <td class="px-4 py-3 text-right">
+            {% if row.row_highlight %}
+              <button type="button" id="open-bola-evidence-btn" class="font-label text-label-lg text-primary-text hover:underline">Evidence Drawer</button>
+            {% else %}
+              <span class="font-mono text-mono-sm text-on-surface-subtle">—</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <div data-state-panel="loading" class="hidden">{{ loading_state(rows=5) }}</div>
+  <div data-state-panel="empty" class="hidden">{{ empty_state(title='No authorization tests executed', description='Select a target endpoint and start an authorization test to populate the User A vs User B matrix.', icon='verified_user') }}</div>
+  <div data-state-panel="error" class="hidden">{{ error_state(title='Matrix telemetry error', description='Unable to read authorization test matrix.') }}</div>
+</section>
+
+<!-- Evidence Summary Card -->
+<section class="bg-surface-card border border-border-subtle rounded-md p-5 flex flex-col gap-3">
+  <div class="flex flex-wrap items-center justify-between gap-3">
+    <h2 class="font-headline text-headline-md text-on-surface">Evidence Details — {{ data.evidence.title }}</h2>
+    <div class="flex items-center gap-4">
+      <button type="button" id="open-bola-evidence-btn-2" class="font-label text-label-lg text-secondary hover:underline">Open Evidence Drawer</button>
+      <a href="{{ url_for('findings.vulnerability_findings') }}?id={{ data.evidence.finding_id }}" class="font-label text-label-lg text-primary-text hover:underline">Inspect Finding</a>
+    </div>
+  </div>
+  <p class="font-body text-body-sm text-on-surface-muted">{{ data.evidence.summary }}</p>
+</section>
+
+<!-- Confirmed BOLA Evidence Drawer -->
+<div id="bola-evidence-backdrop" class="fixed inset-0 bg-surface-base/80 z-40 hidden" aria-hidden="true"></div>
+<aside id="bola-evidence-drawer" aria-label="Confirmed BOLA Evidence Drawer" aria-hidden="true" class="fixed inset-y-0 right-0 z-50 w-full max-w-xl bg-surface-sidebar border-l border-border-strong flex flex-col transform translate-x-full transition-transform duration-surface-enter ease-surface-enter">
+  <div class="px-5 py-4 bg-surface-elevated border-b border-border-subtle flex items-center justify-between gap-3">
+    <div>
+      <span class="px-2 py-0.5 rounded-sm bg-critical-container text-on-critical-container font-label text-label-sm uppercase">Confirmed BOLA</span>
+      <h2 class="font-headline text-headline-md text-on-surface mt-1">{{ data.evidence.title }}</h2>
+    </div>
+    <button type="button" id="close-bola-evidence-btn" aria-label="Close evidence drawer" class="p-1.5 rounded text-on-surface-muted hover:text-on-surface hover:bg-surface-card">
+      <span class="material-symbols-outlined text-[20px]" aria-hidden="true">close</span>
+    </button>
+  </div>
+  <div class="flex-1 overflow-y-auto p-5 flex flex-col gap-4">
+    <p class="font-body text-body-sm text-on-surface-muted">{{ data.evidence.summary }}</p>
+    <div class="bg-surface-card border border-border-subtle rounded p-3">
+      <p class="font-label text-label-sm text-on-surface-muted uppercase mb-2">Differential Verification Signals</p>
+      <ul class="list-disc pl-5 flex flex-col gap-1 text-body-sm text-on-surface">
+        {% for note in data.evidence.diff_notes %}
+        <li>{{ note }}</li>
+        {% endfor %}
+      </ul>
+    </div>
+    {{ code_block(data.evidence.baseline_request, title='Baseline Request (User A → Own Resource)') }}
+    {{ code_block(data.evidence.cross_tenant_request, title='Cross-Tenant Request (User A → User B Resource)', tone='critical') }}
+    {{ code_block(data.evidence.baseline_response, title='Baseline Response (200 OK)') }}
+    {{ code_block(data.evidence.cross_tenant_response, title='Cross-Tenant Response (200 OK — Data Leak)', tone='critical') }}
+  </div>
+  <div class="px-5 py-4 border-t border-border-subtle bg-surface-card flex items-center justify-end gap-3">
+    <a href="{{ url_for('findings.vulnerability_findings') }}?id={{ data.evidence.finding_id }}" class="px-4 py-2 rounded bg-primary text-on-primary font-label text-label-lg hover:opacity-90">Open in Findings</a>
+  </div>
+</aside>
+{% endblock %}

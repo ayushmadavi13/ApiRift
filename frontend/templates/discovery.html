@@ -1,0 +1,159 @@
+{% extends "base.html" %}
+{% from "partials/components.html" import method_pill, severity_badge, empty_state, loading_state, error_state %}
+
+{% block title %}API Discovery{% endblock %}
+
+{% block content %}
+<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+  <div>
+    <div class="flex flex-wrap items-center gap-3">
+      <h1 class="font-headline text-headline-lg text-on-surface">API Discovery</h1>
+      <select data-state-switcher aria-label="Telemetry display state" class="px-2 py-0.5 rounded-sm bg-surface-input border border-border-subtle font-mono text-mono-sm text-on-surface-muted focus:border-primary focus:ring-1 focus:ring-primary">
+        <option value="populated" selected>State: Live</option>
+        <option value="loading">State: Loading</option>
+        <option value="empty">State: Empty</option>
+        <option value="error">State: Error</option>
+      </select>
+    </div>
+    <p class="font-body text-body-md text-on-surface-muted mt-1">Ingest specifications, intercept proxy traffic, and extract hidden routes from client bundles.</p>
+  </div>
+  <button id="run-discovery-btn" type="button" class="inline-flex items-center gap-gutter-sm px-4 py-2 rounded bg-primary text-on-primary font-label text-label-lg hover:opacity-90 transition-opacity duration-state-change shrink-0">
+    <span class="material-symbols-outlined text-[18px]" aria-hidden="true">sync</span>
+    <span>Run Discovery Sweep</span>
+  </button>
+</div>
+
+<!-- Authorized scope only notice -->
+<div class="px-4 py-2.5 rounded-md bg-surface-card border border-border-subtle flex items-center justify-between gap-3 text-body-sm">
+  <span class="flex items-center gap-2 text-on-surface-muted">
+    <span class="material-symbols-outlined text-[18px] text-secondary" aria-hidden="true">shield</span>
+    <span><strong class="text-on-surface">Authorized scope only:</strong> Discovery crawlers and ZAP ingestion filter traffic strictly against target domain allowlists.</span>
+  </span>
+  <span class="font-mono text-mono-sm text-on-secondary-container shrink-0">Scope Guard: Active</span>
+</div>
+
+<!-- 6 Discovery Source Cards -->
+<section aria-label="Discovery Sources" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
+  {% for src in data.sources %}
+  <button type="button" data-discovery-source="{{ src.name }}" class="text-left bg-surface-card border border-border-subtle hover:border-primary rounded-md p-4 flex flex-col justify-between gap-3 transition-colors duration-state-change">
+    <div class="flex items-center justify-between w-full">
+      <span class="material-symbols-outlined text-[20px] {{ 'text-secondary' if src.tone == 'success' else ('text-on-warning-container' if src.tone == 'warning' else 'text-primary-text') }}" aria-hidden="true">{{ src.icon }}</span>
+      {% if src.tone == 'success' %}
+        <span class="px-2 py-0.5 rounded-sm bg-success-container text-on-success-container font-label text-label-sm">{{ src.status }}</span>
+      {% elif src.tone == 'warning' %}
+        <span class="font-label text-label-sm text-on-warning-container">{{ src.status }}</span>
+      {% elif src.tone == 'primary' %}
+        <span class="font-label text-label-sm text-primary-text">{{ src.status }}</span>
+      {% else %}
+        <span class="font-label text-label-sm text-on-surface-muted">{{ src.status }}</span>
+      {% endif %}
+    </div>
+    <div>
+      <h2 class="font-title text-title-md text-on-surface">{{ src.name }}</h2>
+      <p class="font-mono text-mono-sm text-on-surface-muted tabular-nums mt-1">{{ src.routes }} routes</p>
+    </div>
+  </button>
+  {% endfor %}
+</section>
+
+<!-- Filters + Table + Side Panel -->
+<section class="grid grid-cols-1 xl:grid-cols-12 gap-6">
+  <div class="xl:col-span-8 bg-surface-card border border-border-subtle rounded-md overflow-hidden flex flex-col" data-state-region="discovery-table">
+    <!-- Filter Bar -->
+    <div class="p-4 border-b border-border-subtle flex flex-wrap items-center gap-3 bg-surface-elevated/50">
+      <select id="disc-filter-method" aria-label="Filter HTTP method" class="px-3 py-1.5 rounded bg-surface-input border border-border-strong text-on-surface font-body text-body-sm">
+        <option value="">All Methods</option>
+        <option value="GET">GET</option>
+        <option value="POST">POST</option>
+        <option value="PUT">PUT</option>
+        <option value="PATCH">PATCH</option>
+        <option value="DELETE">DELETE</option>
+      </select>
+      <select id="disc-filter-auth" aria-label="Filter authentication" class="px-3 py-1.5 rounded bg-surface-input border border-border-strong text-on-surface font-body text-body-sm">
+        <option value="">Auth: All</option>
+        <option value="Bearer">Bearer Required</option>
+        <option value="Cookie">Cookie Session</option>
+        <option value="None">Unauthenticated</option>
+      </select>
+      <select id="disc-filter-type" aria-label="Filter endpoint type" class="px-3 py-1.5 rounded bg-surface-input border border-border-strong text-on-surface font-body text-body-sm">
+        <option value="">Type: REST &amp; GraphQL</option>
+        <option value="REST">REST</option>
+      </select>
+      <select id="disc-filter-source" aria-label="Filter discovery source" class="px-3 py-1.5 rounded bg-surface-input border border-border-strong text-on-surface font-body text-body-sm">
+        <option value="">Source: All</option>
+        <option value="OpenAPI">OpenAPI</option>
+        <option value="OWASP ZAP">OWASP ZAP</option>
+        <option value="JS Extraction">JS Extraction</option>
+        <option value="Web Crawler">Web Crawler</option>
+        <option value="cURL Import">cURL Import</option>
+      </select>
+    </div>
+
+    <!-- Endpoint Table -->
+    <div data-state-panel="populated" class="overflow-x-auto">
+      <table data-component-type="table" data-component-variant="table-selectable" class="w-full text-left border-collapse">
+        <thead>
+          <tr class="border-b border-border-subtle bg-surface-elevated">
+            <th scope="col" class="px-4 py-3 text-on-surface-muted font-label text-label-sm uppercase">Method</th>
+            <th scope="col" class="px-4 py-3 text-on-surface-muted font-label text-label-sm uppercase">Endpoint URL</th>
+            <th scope="col" class="px-4 py-3 text-on-surface-muted font-label text-label-sm uppercase">Auth</th>
+            <th scope="col" class="px-4 py-3 text-on-surface-muted font-label text-label-sm uppercase">Params</th>
+            <th scope="col" class="px-4 py-3 text-on-surface-muted font-label text-label-sm uppercase">Source</th>
+            <th scope="col" class="px-4 py-3 text-on-surface-muted font-label text-label-sm uppercase">Risk</th>
+            <th scope="col" class="px-4 py-3 text-on-surface-muted font-label text-label-sm uppercase text-right">Action</th>
+          </tr>
+        </thead>
+        <tbody id="discovery-tbody" class="divide-y divide-border-subtle text-body-sm">
+          {% for ep in data.endpoints %}
+          <tr data-endpoint-id="{{ ep.id }}" class="{{ 'bg-primary-container/20' if loop.first else 'hover:bg-surface-elevated/50' }} transition-colors duration-state-change">
+            <td class="px-4 py-3">{{ method_pill(ep.method) }}</td>
+            <td class="px-4 py-3 font-mono text-mono-sm text-on-surface">{{ ep.url }}</td>
+            <td class="px-4 py-3 {{ 'text-on-warning-container' if ep.auth == 'None' else 'text-on-success-container' }}">{{ ep.auth }}</td>
+            <td class="px-4 py-3 font-mono text-on-surface-muted tabular-nums">{{ ep.params_count }}</td>
+            <td class="px-4 py-3 text-on-surface-muted">{{ ep.source }}</td>
+            <td class="px-4 py-3">{{ severity_badge(ep.risk) }}</td>
+            <td class="px-4 py-3 text-right"><button type="button" data-inspect-ep="{{ ep.id }}" class="font-label text-label-lg text-primary-text hover:underline">Inspect</button></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <div id="discovery-empty-filter" class="hidden">{{ empty_state(title='No discovered endpoints match filters', description='Clear method or source filters to inspect all discovered API routes.', icon='radar', action_label='Reset Filters', action_onclick='window.ApiRiftPages.resetDiscoveryFilters()') }}</div>
+    <div data-state-panel="loading" class="hidden">{{ loading_state(rows=5) }}</div>
+    <div data-state-panel="empty" class="hidden">{{ empty_state(title='No endpoints discovered yet', description='Import an OpenAPI spec, connect OWASP ZAP, or run a discovery sweep.', icon='radar') }}</div>
+    <div data-state-panel="error" class="hidden">{{ error_state(title='Discovery telemetry error', description='Unable to read discovered endpoints dataset.') }}</div>
+  </div>
+
+  <!-- Endpoint Details Side Panel -->
+  {% set first_ep = data.endpoints[0] %}
+  <aside id="discovery-detail-panel" class="xl:col-span-4 bg-surface-card border border-border-subtle rounded-md p-5 flex flex-col gap-4" aria-label="Endpoint Details">
+    <header class="border-b border-border-subtle pb-3 flex items-center justify-between">
+      <div>
+        <span id="ep-detail-method" class="px-2 py-0.5 rounded-sm bg-secondary-container text-on-secondary-container font-mono text-mono-sm uppercase">{{ first_ep.method }}</span>
+        <h2 id="ep-detail-url" class="font-mono text-mono-md text-on-surface mt-2 break-all">{{ first_ep.url }}</h2>
+      </div>
+    </header>
+
+    <div>
+      <h3 class="font-label text-label-sm text-on-surface-muted uppercase mb-2">Request Headers</h3>
+      <pre id="ep-detail-headers" class="p-3 rounded bg-surface-input border border-border-subtle font-mono text-mono-sm text-on-surface overflow-x-auto">{{ first_ep.headers }}</pre>
+    </div>
+
+    <div>
+      <h3 class="font-label text-label-sm text-on-surface-muted uppercase mb-2">Query &amp; Path Parameters</h3>
+      <div id="ep-detail-params" class="bg-surface-input border border-border-subtle rounded p-3 flex flex-col gap-2 font-mono text-mono-sm">
+        {% for p in first_ep.params %}
+        <div class="flex justify-between gap-2"><span class="text-secondary">{{ p.name }} ({{ p.in }})</span><span class="text-on-surface-muted">{{ p.schema }}</span></div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <div>
+      <h3 class="font-label text-label-sm text-on-surface-muted uppercase mb-2">Sample Response (200 OK)</h3>
+      <pre id="ep-detail-response" class="p-3 rounded bg-surface-input border border-border-subtle font-mono text-mono-sm text-on-success-container overflow-x-auto">{{ first_ep.sample_response }}</pre>
+    </div>
+  </aside>
+</section>
+
+<script id="discovery-data-json" type="application/json">{{ data|tojson }}</script>
+{% endblock %}

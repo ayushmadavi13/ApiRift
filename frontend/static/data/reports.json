@@ -1,0 +1,32 @@
+{
+  "telemetry_label": "Illustrative Telemetry",
+  "report_id": "REPORT-2026-1209",
+  "title": "Acme FinTech Core API v2 — Automated Security Assessment",
+  "scan_date": "2026-12-09",
+  "metadata": {
+    "environment": "Staging (api.acme-fintech.internal)",
+    "endpoints_tested": "386 / 412",
+    "confirmed_findings": 15,
+    "distribution": "3 Crit · 6 High · 4 Med · 2 Low"
+  },
+  "executive_summary": "Automated authorization differential testing and rate-limited parameter fuzzing across 386 API endpoints identified 3 Critical and 6 High-severity vulnerabilities. The highest-risk issues involve cross-tenant Broken Object Level Authorization (BOLA) on account transfer and initiation endpoints, negative settlement amount acceptance, and mass assignment on user profile updates.",
+  "verified_evidence": [
+    {
+      "id": "VULN-1042",
+      "summary": "Cross-tenant IBAN & balance exposure via accountId on GET /api/v2/accounts/{accountId}/transfers"
+    },
+    {
+      "id": "VULN-1041",
+      "summary": "Unauthorized cross-tenant debit initiation via source_account_id swap on POST /api/v2/transfers/initiate"
+    },
+    {
+      "id": "VULN-1039",
+      "summary": "Privilege escalation via role=org_admin mass assignment on PATCH /api/v2/users/{userId}/profile"
+    }
+  ],
+  "recommendations": [
+    "1. Enforce tenant-scoped ownership checks at the repository layer for all /api/v2/accounts/* and /api/v2/transfers/* routes.",
+    "2. Apply strict positive-amount bounds (> 0.00) and explicit DTO schema allowlisting to reject privileged fields like role.",
+    "3. Replace sequential integer invoice and export identifiers with UUIDv4 tokens verified against caller ownership."
+  ]
+}

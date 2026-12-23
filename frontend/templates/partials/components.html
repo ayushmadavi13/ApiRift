@@ -1,0 +1,246 @@
+{# Reusable ApiRift UI Component Macros matching the Design System specification #}
+
+{# 1. badge: variants = 'default' | 'numeric' | 'dot' #}
+{% macro badge(text, variant='default', tone='neutral', extra_class='') %}
+  {%- set tones = {
+    'neutral': 'bg-surface-elevated text-on-surface-muted border border-border-subtle',
+    'primary': 'bg-primary-container text-on-primary-container border border-primary/30',
+    'secondary': 'bg-secondary-container text-on-secondary-container border border-secondary/30',
+    'success': 'bg-success-container text-on-success-container border border-success/30',
+    'warning': 'bg-warning-container text-on-warning-container border border-warning/30',
+    'critical': 'bg-critical-container text-on-critical-container border border-critical/30'
+  } -%}
+  {%- set cls = tones.get(tone, tones['neutral']) -%}
+  {%- if variant == 'badge-numeric' or variant == 'numeric' -%}
+    <span data-component-type="badge" data-component-variant="numeric" class="inline-flex items-center justify-center px-2 py-0.5 rounded-full font-label text-label-sm tabular-nums {{ cls }} {{ extra_class }}">{{ text }}</span>
+  {%- elif variant == 'badge-dot' or variant == 'dot' -%}
+    <span data-component-type="badge" data-component-variant="dot" class="inline-flex items-center gap-gutter-sm px-2.5 py-0.5 rounded-sm font-label text-label-sm {{ cls }} {{ extra_class }}">
+      {{ status_dot(tone=tone) }}
+      <span>{{ text }}</span>
+    </span>
+  {%- else -%}
+    <span data-component-type="badge" data-component-variant="default" class="inline-flex items-center px-2.5 py-0.5 rounded-sm font-label text-label-sm {{ cls }} {{ extra_class }}">{{ text }}</span>
+  {%- endif -%}
+{% endmacro %}
+
+{# 2. status_dot #}
+{% macro status_dot(tone='success', label='') %}
+  {%- set dot_colors = {
+    'success': 'bg-success',
+    'warning': 'bg-warning',
+    'critical': 'bg-critical',
+    'secondary': 'bg-secondary',
+    'primary': 'bg-primary',
+    'neutral': 'bg-on-surface-muted'
+  } -%}
+  <span data-component-type="badge" data-component-variant="dot" {% if label %}role="status" aria-label="{{ label }}"{% endif %} class="inline-block w-2 h-2 rounded-full shrink-0 {{ dot_colors.get(tone, 'bg-on-surface-muted') }}"></span>
+{% endmacro %}
+
+{# 3. button: variants = 'button-primary' | 'button-secondary' | 'button-icon' | 'button-with-icon' #}
+{% macro button(label='', variant='button-primary', icon='', type='button', aria_label='', href='', id='', extra_class='', attrs='') %}
+  {%- set base_cls = 'inline-flex items-center justify-center rounded font-label text-label-lg transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary' -%}
+  {%- if variant == 'button-primary' or variant == 'primary' -%}
+    {%- set v_cls = 'px-4 py-2 bg-primary text-on-primary hover:opacity-90' -%}
+  {%- elif variant == 'button-with-icon' or variant == 'with-icon' -%}
+    {%- set v_cls = 'gap-gutter-sm px-4 py-2.5 bg-primary text-on-primary hover:opacity-90' -%}
+  {%- elif variant == 'button-icon' or variant == 'icon' -%}
+    {%- set v_cls = 'w-9 h-9 bg-surface-card border border-border-subtle text-on-surface-muted hover:text-on-surface hover:border-border-strong' -%}
+  {%- else -%}
+    {%- set v_cls = 'gap-gutter-sm px-4 py-2 bg-surface-elevated border border-border-strong text-on-surface hover:bg-surface-input' -%}
+  {%- endif -%}
+  {%- if href -%}
+    <a href="{{ href }}" {% if id %}id="{{ id }}"{% endif %} {% if aria_label %}aria-label="{{ aria_label }}"{% endif %} data-component-type="button" data-component-variant="{{ variant }}" class="{{ base_cls }} {{ v_cls }} {{ extra_class }}" {{ attrs|safe }}>
+      {%- if icon -%}<span class="material-symbols-outlined text-[18px]" aria-hidden="true">{{ icon }}</span>{%- endif -%}
+      {%- if label -%}<span>{{ label }}</span>{%- endif -%}
+    </a>
+  {%- else -%}
+    <button type="{{ type }}" {% if id %}id="{{ id }}"{% endif %} {% if aria_label %}aria-label="{{ aria_label }}"{% endif %} data-component-type="button" data-component-variant="{{ variant }}" class="{{ base_cls }} {{ v_cls }} {{ extra_class }}" {{ attrs|safe }}>
+      {%- if icon -%}<span class="material-symbols-outlined text-[18px]" aria-hidden="true">{{ icon }}</span>{%- endif -%}
+      {%- if label -%}<span>{{ label }}</span>{%- endif -%}
+    </button>
+  {%- endif -%}
+{% endmacro %}
+
+{# 4. card: variants = 'card-elevated' | 'card-action' | 'card-interactive' #}
+{% macro card(variant='card-elevated', title='', subtitle='', href='', extra_class='') %}
+  {%- set base_cls = 'bg-surface-card border border-border-subtle rounded-md' -%}
+  {%- if variant == 'card-interactive' or variant == 'interactive' -%}
+    {%- set v_cls = 'p-5 hover:border-primary transition-colors duration-state-change' -%}
+  {%- elif variant == 'card-action' or variant == 'action' -%}
+    {%- set v_cls = 'p-5 flex flex-col justify-between gap-4' -%}
+  {%- else -%}
+    {%- set v_cls = 'p-5' -%}
+  {%- endif -%}
+  {%- if href -%}
+    <a href="{{ href }}" data-component-type="card" data-component-variant="{{ variant }}" class="block {{ base_cls }} {{ v_cls }} {{ extra_class }}">
+      {%- if title -%}
+        <div class="mb-3">
+          <h2 class="font-headline text-headline-md text-on-surface">{{ title }}</h2>
+          {%- if subtitle -%}<p class="font-body text-body-sm text-on-surface-muted mt-0.5">{{ subtitle }}</p>{%- endif -%}
+        </div>
+      {%- endif -%}
+      {{ caller() }}
+    </a>
+  {%- else -%}
+    <article data-component-type="card" data-component-variant="{{ variant }}" class="{{ base_cls }} {{ v_cls }} {{ extra_class }}">
+      {%- if title -%}
+        <header class="mb-4">
+          <h2 class="font-headline text-headline-md text-on-surface">{{ title }}</h2>
+          {%- if subtitle -%}<p class="font-body text-body-sm text-on-surface-muted mt-0.5">{{ subtitle }}</p>{%- endif -%}
+        </header>
+      {%- endif -%}
+      {{ caller() }}
+    </article>
+  {%- endif -%}
+{% endmacro %}
+
+{# 5. stat_card #}
+{% macro stat_card(title, value, meta='', icon='', icon_tone='text-secondary', meta_tone='text-on-surface-muted') %}
+  <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="bg-surface-card border border-border-subtle rounded-md p-5 flex flex-col gap-gutter-md h-full">
+    <header class="flex items-center justify-between gap-gutter-sm">
+      <h2 class="font-label text-label-lg text-on-surface-muted">{{ title }}</h2>
+      {%- if icon -%}
+        <span class="material-symbols-outlined text-[20px] {{ icon_tone }}" aria-hidden="true">{{ icon }}</span>
+      {%- endif -%}
+    </header>
+    <div class="flex items-center justify-between gap-gutter-md">
+      <p class="font-display text-display-lg text-on-surface tabular-nums">{{ value }}</p>
+      {%- if meta -%}
+        <span class="font-body text-body-sm tabular-nums {{ meta_tone }}">{{ meta }}</span>
+      {%- endif -%}
+    </div>
+  </article>
+{% endmacro %}
+
+{# 6. input: variants = 'input-field-text' | 'input-field-icon' #}
+{% macro input(name, label='', value='', placeholder='', type='text', icon='', mono=false, readonly=false, id='', extra_class='') %}
+  <label class="flex flex-col gap-gutter-xs {{ extra_class }}">
+    {%- if label -%}<span class="font-label text-label-lg text-on-surface">{{ label }}</span>{%- endif -%}
+    <div class="relative flex items-center">
+      {%- if icon -%}
+        <span class="material-symbols-outlined text-[18px] text-on-surface-subtle absolute left-3 pointer-events-none" aria-hidden="true">{{ icon }}</span>
+      {%- endif -%}
+      <input
+        type="{{ type }}"
+        name="{{ name }}"
+        {% if id %}id="{{ id }}"{% endif %}
+        value="{{ value }}"
+        placeholder="{{ placeholder }}"
+        {% if readonly %}readonly{% endif %}
+        data-component-type="input-field"
+        data-component-variant="{{ 'icon' if icon else 'text' }}"
+        class="w-full {{ 'pl-9 pr-3' if icon else 'px-3' }} py-2 rounded bg-surface-input border border-border-strong text-on-surface {{ 'font-mono text-mono-sm' if mono else 'font-body text-body-sm' }} placeholder:text-on-surface-subtle focus:border-primary focus:ring-1 focus:ring-primary"
+      >
+    </div>
+  </label>
+{% endmacro %}
+
+{# 7. table wrapper: variants = 'table-standard' | 'table-interactive' | 'table-selectable' #}
+{% macro table(headers, variant='table-standard', id='', extra_class='') %}
+  <div class="overflow-x-auto">
+    <table {% if id %}id="{{ id }}"{% endif %} data-component-type="table" data-component-variant="{{ variant }}" class="w-full text-left border-collapse {{ extra_class }}">
+      <thead>
+        <tr class="border-b border-border-subtle bg-surface-elevated">
+          {%- for h in headers -%}
+            <th scope="col" class="px-4 py-3 text-on-surface-muted font-label text-label-sm uppercase {{ 'text-right' if h.get('align') == 'right' else '' }}">{{ h.get('label', h) if h is mapping else h }}</th>
+          {%- endfor -%}
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-border-subtle text-body-sm">
+        {{ caller() }}
+      </tbody>
+    </table>
+  </div>
+{% endmacro %}
+
+{# 8. severity_badge #}
+{% macro severity_badge(severity, extra_text='') %}
+  {%- set sev = (severity or 'LOW')|upper -%}
+  {%- set styles = {
+    'CRITICAL': 'bg-critical-container text-on-critical-container',
+    'HIGH': 'bg-warning-container text-on-warning-container',
+    'MEDIUM': 'bg-primary-container text-on-primary-container',
+    'LOW': 'bg-secondary-container text-on-secondary-container',
+    'INFO': 'bg-surface-elevated text-on-surface-muted'
+  } -%}
+  <span class="inline-flex items-center px-2 py-0.5 rounded-sm font-label text-label-sm uppercase {{ styles.get(sev, styles['INFO']) }}">{{ sev }}{% if extra_text %} · {{ extra_text }}{% endif %}</span>
+{% endmacro %}
+
+{# 9. method_pill #}
+{% macro method_pill(method) %}
+  {%- set m = (method or 'GET')|upper -%}
+  {%- set styles = {
+    'GET': 'bg-secondary-container text-on-secondary-container',
+    'POST': 'bg-primary-container text-on-primary-container',
+    'PUT': 'bg-warning-container text-on-warning-container',
+    'PATCH': 'bg-warning-container text-on-warning-container',
+    'DELETE': 'bg-critical-container text-on-critical-container'
+  } -%}
+  <span class="inline-flex items-center px-2 py-0.5 rounded-sm font-mono text-mono-sm uppercase {{ styles.get(m, 'bg-surface-elevated text-on-surface-muted') }}">{{ m }}</span>
+{% endmacro %}
+
+{# 10. confidence_badge #}
+{% macro confidence_badge(state) %}
+  {%- set s = (state or 'Inconclusive') -%}
+  {%- if s == 'Confirmed' or s == 'Confirmed BOLA' -%}
+    <span class="inline-flex items-center px-2.5 py-0.5 rounded-sm bg-critical-container text-on-critical-container font-label text-label-sm">{{ s }}</span>
+  {%- elif s in ['Restricted', 'Restricted/Denied', 'Denied', 'Expected Allow', 'Validated'] -%}
+    <span class="inline-flex items-center px-2.5 py-0.5 rounded-sm bg-success-container text-on-success-container font-label text-label-sm">{{ s }}</span>
+  {%- else -%}
+    <span class="inline-flex items-center px-2.5 py-0.5 rounded-sm bg-warning-container text-on-warning-container font-label text-label-sm">{{ s }}</span>
+  {%- endif -%}
+{% endmacro %}
+
+{# 11. code_block #}
+{% macro code_block(content, title='', tone='default', id='') %}
+  <div class="bg-surface-input border {{ 'border-critical/40' if tone == 'critical' else ('border-success/40' if tone == 'success' else 'border-border-subtle') }} rounded p-3">
+    {%- if title -%}
+      <p class="font-label text-label-sm uppercase mb-2 {{ 'text-critical-text' if tone == 'critical' else ('text-on-success-container' if tone == 'success' else 'text-on-surface-muted') }}">{{ title }}</p>
+    {%- endif -%}
+    <pre {% if id %}id="{{ id }}"{% endif %} class="font-mono text-mono-sm overflow-x-auto leading-relaxed {{ 'text-critical-text' if tone == 'critical' else ('text-on-success-container' if tone == 'success' else 'text-on-surface') }}">{{ content }}</pre>
+  </div>
+{% endmacro %}
+
+{# 12. empty_state + loading_state + error_state #}
+{% macro empty_state(title='No records match your filters', description='Adjust active filter criteria or run a discovery/authorization scan to populate telemetry.', icon='inbox', action_label='', action_onclick='') %}
+  <div class="p-8 text-center flex flex-col items-center justify-center gap-3" role="status">
+    <div class="w-10 h-10 rounded-full bg-surface-elevated border border-border-subtle flex items-center justify-center text-on-surface-muted">
+      <span class="material-symbols-outlined text-[20px]" aria-hidden="true">{{ icon }}</span>
+    </div>
+    <div>
+      <p class="font-title text-title-md text-on-surface">{{ title }}</p>
+      <p class="font-body text-body-sm text-on-surface-muted mt-1 max-w-md mx-auto">{{ description }}</p>
+    </div>
+    {%- if action_label -%}
+      <button type="button" {% if action_onclick %}onclick="{{ action_onclick }}"{% endif %} class="mt-1 px-3 py-1.5 rounded bg-surface-elevated border border-border-strong font-label text-label-sm text-on-surface hover:bg-surface-input">{{ action_label }}</button>
+    {%- endif -%}
+  </div>
+{% endmacro %}
+
+{% macro loading_state(rows=4) %}
+  <div class="p-5 flex flex-col gap-3" aria-busy="true" aria-label="Loading telemetry">
+    {%- for i in range(rows) -%}
+      <div class="flex items-center gap-4">
+        <div class="skeleton-line h-4 w-20"></div>
+        <div class="skeleton-line h-4 flex-1"></div>
+        <div class="skeleton-line h-4 w-24"></div>
+        <div class="skeleton-line h-4 w-16"></div>
+      </div>
+    {%- endfor -%}
+  </div>
+{% endmacro %}
+
+{% macro error_state(title='Telemetry unavailable', description='Failed to load local telemetry dataset. Retry or inspect browser console.', retry_onclick='') %}
+  <div class="p-6 bg-critical-container/20 border border-critical/30 rounded-md flex items-center justify-between gap-4" role="alert">
+    <div class="flex items-start gap-3">
+      <span class="material-symbols-outlined text-[20px] text-critical-text mt-0.5" aria-hidden="true">error</span>
+      <div>
+        <p class="font-title text-title-md text-on-surface">{{ title }}</p>
+        <p class="font-body text-body-sm text-on-surface-muted mt-0.5">{{ description }}</p>
+      </div>
+    </div>
+    {%- if retry_onclick -%}
+      <button type="button" onclick="{{ retry_onclick }}" class="px-3 py-1.5 rounded bg-surface-elevated border border-border-strong font-label text-label-sm text-on-surface hover:bg-surface-input shrink-0">Retry</button>
+    {%- endif -%}
+  </div>
+{% endmacro %}

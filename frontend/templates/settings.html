@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+{% from "partials/components.html" import badge %}
+
+{% block title %}Settings{% endblock %}
+
+{% block content %}
+<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+  <div>
+    <div class="flex flex-wrap items-center gap-3">
+      <h1 class="font-headline text-headline-lg text-on-surface">Settings</h1>
+    </div>
+    <p class="font-body text-body-md text-on-surface-muted mt-1">Configure scanner guardrails, OWASP ZAP proxy connection, and telemetry preferences.</p>
+  </div>
+  <button id="save-settings-btn" type="button" class="inline-flex items-center gap-gutter-sm px-4 py-2 rounded bg-primary text-on-primary font-label text-label-lg hover:opacity-90 transition-opacity duration-state-change shrink-0">
+    <span class="material-symbols-outlined text-[18px]" aria-hidden="true">save</span>
+    <span>Save Settings</span>
+  </button>
+</div>
+
+<section class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+  <!-- Scanner Guardrails -->
+  <article class="bg-surface-card border border-border-subtle rounded-md p-6 flex flex-col gap-5">
+    <header class="border-b border-border-subtle pb-4 flex items-center justify-between">
+      <div>
+        <h2 class="font-headline text-headline-md text-on-surface">Scanner Guardrails</h2>
+        <p class="font-body text-body-sm text-on-surface-muted">Global defaults applied to BOLA / IDOR and Fuzzing engines.</p>
+      </div>
+      {{ badge('Strict Scope', tone='success') }}
+    </header>
+
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+      <label class="flex flex-col gap-gutter-xs">
+        <span class="font-label text-label-lg text-on-surface">Rate Limit (req/s)</span>
+        <input type="number" value="{{ data.scanner_defaults.default_rate_limit }}" class="w-full px-3 py-2 rounded bg-surface-input border border-border-strong text-on-surface font-mono text-mono-sm tabular-nums">
+      </label>
+      <label class="flex flex-col gap-gutter-xs">
+        <span class="font-label text-label-lg text-on-surface">Max Threads</span>
+        <input type="number" value="{{ data.scanner_defaults.max_concurrency }}" class="w-full px-3 py-2 rounded bg-surface-input border border-border-strong text-on-surface font-mono text-mono-sm tabular-nums">
+      </label>
+      <label class="flex flex-col gap-gutter-xs">
+        <span class="font-label text-label-lg text-on-surface">Timeout (ms)</span>
+        <input type="number" value="{{ data.scanner_defaults.request_timeout_ms }}" class="w-full px-3 py-2 rounded bg-surface-input border border-border-strong text-on-surface font-mono text-mono-sm tabular-nums">
+      </label>
+    </div>
+
+    <div class="flex flex-col gap-3 pt-1">
+      <label class="flex items-center justify-between p-3 rounded bg-surface-input border border-border-subtle cursor-pointer">
+        <span class="font-body text-body-sm text-on-surface">Enforce domain allowlist &amp; excluded paths</span>
+        <input type="checkbox" {% if data.scanner_defaults.strict_scope_guard %}checked{% endif %} class="rounded-sm bg-surface-card border-border-strong text-primary">
+      </label>
+      <label class="flex items-center justify-between p-3 rounded bg-surface-input border border-border-subtle cursor-pointer">
+        <span class="font-body text-body-sm text-on-surface">Verify TLS certificates on staging &amp; prod targets</span>
+        <input type="checkbox" {% if data.scanner_defaults.verify_tls %}checked{% endif %} class="rounded-sm bg-surface-card border-border-strong text-primary">
+      </label>
+      <label class="flex items-center justify-between p-3 rounded bg-surface-input border border-border-subtle cursor-pointer">
+        <span class="font-body text-body-sm text-on-surface">Scrub Bearer tokens &amp; cookies from exported reports</span>
+        <input type="checkbox" {% if data.scanner_defaults.scrub_secrets_in_reports %}checked{% endif %} class="rounded-sm bg-surface-card border-border-strong text-primary">
+      </label>
+    </div>
+  </article>
+
+  <!-- OWASP ZAP Integration & Alerts -->
+  <article class="bg-surface-card border border-border-subtle rounded-md p-6 flex flex-col gap-5">
+    <header class="border-b border-border-subtle pb-4 flex items-center justify-between">
+      <div>
+        <h2 class="font-headline text-headline-md text-on-surface">OWASP ZAP &amp; Alerting</h2>
+        <p class="font-body text-body-sm text-on-surface-muted">Local proxy daemon coordinates and SOC webhook delivery.</p>
+      </div>
+      {{ badge(data.proxy_integration.zap_status, tone='success') }}
+    </header>
+
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      <label class="flex flex-col gap-gutter-xs">
+        <span class="font-label text-label-lg text-on-surface">ZAP Proxy Host</span>
+        <input type="text" value="{{ data.proxy_integration.zap_host }}" class="w-full px-3 py-2 rounded bg-surface-input border border-border-strong text-on-surface font-mono text-mono-sm">
+      </label>
+      <label class="flex flex-col gap-gutter-xs">
+        <span class="font-label text-label-lg text-on-surface">ZAP Proxy Port</span>
+        <input type="number" value="{{ data.proxy_integration.zap_port }}" class="w-full px-3 py-2 rounded bg-surface-input border border-border-strong text-on-surface font-mono text-mono-sm tabular-nums">
+      </label>
+    </div>
+
+    <label class="flex flex-col gap-gutter-xs">
+      <span class="font-label text-label-lg text-on-surface">ZAP API Key (Masked)</span>
+      <input type="text" value="{{ data.proxy_integration.zap_api_key_masked }}" readonly class="w-full px-3 py-2 rounded bg-surface-input border border-border-strong text-on-surface font-mono text-mono-sm">
+    </label>
+
+    <label class="flex flex-col gap-gutter-xs">
+      <span class="font-label text-label-lg text-on-surface">SOC Alert Webhook</span>
+      <input type="url" value="{{ data.notifications.webhook_destination }}" class="w-full px-3 py-2 rounded bg-surface-input border border-border-strong text-on-surface font-mono text-mono-sm">
+    </label>
+  </article>
+</section>
+{% endblock %}
